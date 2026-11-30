@@ -158,9 +158,10 @@ function SeedingSlip({
               <div className="ddd-seed-body">
                 <p className="ddd-seed-name">{team.name}</p>
                 <p className="ddd-note">
-                  {seed.wins}-{seed.played - seed.wins} · {signed(seed.pointDiff)} · {seed.points} pts
+                  Dreambreakers {seed.wins}-{seed.played - seed.wins} · {signed(seed.pointDiff)} · {seed.points} pts
                 </p>
-                {seed.decidedBy ? (
+                {/* A place straight from Dreambreakers won needs no line: it would read as a tiebreak. */}
+                {seed.decidedBy && seed.decidedBy !== "wins" ? (
                   <p className={seed.decidedBy === "unresolved" ? "ddd-problem ddd-seed-rule" : "ddd-seed-rule"}>
                     {seedRuleLabel(seed.decidedBy)}
                   </p>

@@ -251,6 +251,47 @@ export function finalPlaces(matchups: readonly Matchup[]): string[] | null {
   return top && bottom ? [...top, ...bottom] : null;
 }
 
+/** One Team's Round 2, read from its own side: what the Standings show before the Final places. */
+export type Standing = {
+  teamId: string;
+  seed: number;
+  opponent: string;
+  /** Null while its Round 2 Matchup is undecided. */
+  won: boolean | null;
+  /** The Matchup's outcome, read from side a: for the rule that decided it. */
+  outcome: MatchupOutcome | null;
+  /** Games so far where this Team beat the forecast, out of the Games with a result. */
+  beat: number;
+  scored: number;
+};
+
+/**
+ * Every Team by where it stands after Round 2: winners (bound for 1st) first,
+ * then Teams still playing, then losers (bound for 3rd), each by seed.
+ */
+export function standings(seeds: readonly Seed[], matchups: readonly Matchup[]): Standing[] {
+  const rows = seeds.flatMap((seed): Standing[] => {
+    const m = matchups.find((each) => each.key.startsWith("round2") && (each.a === seed.teamId || each.b === seed.teamId));
+    if (!m) return [];
+    const us: Side = m.a === seed.teamId ? "a" : "b";
+    const { wins } = tally(m.games);
+    const winner = m.outcome?.winner;
+    return [
+      {
+        teamId: seed.teamId,
+        seed: seed.position,
+        opponent: us === "a" ? m.b : m.a,
+        won: winner ? winner === us : null,
+        outcome: m.outcome,
+        beat: wins[us === "a" ? 0 : 1],
+        scored: wins[0] + wins[1],
+      },
+    ];
+  });
+  const rank = (s: Standing) => (s.won === true ? 0 : s.won === null ? 1 : 2);
+  return rows.sort((x, y) => rank(x) - rank(y) || x.seed - y.seed);
+}
+
 /** The round the day is in, for the DDD header on the links. */
 export function roundOf(matchups: readonly Matchup[]): string {
   if (matchups.length === 0) return "Round 1";

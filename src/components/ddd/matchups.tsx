@@ -17,8 +17,11 @@ import {
   MAX_REASON,
   shotLines,
   shotTotals,
+  standings,
   tally,
   type Matchup,
+  type MatchupRule,
+  type Standing,
   type ShotLine,
   type MatchupGame,
   type MatchupKey,
@@ -91,7 +94,8 @@ export function Doubles({ event, writer, onSaved }: { event: LinkEvent; writer: 
   const teamOf = (id: string) => event.teams.find((team) => team.id === id)!;
   const totals = shotTotals(teamIds, matchups);
   const places = finalPlaces(matchups);
-  const order = places ?? seeds.map((seed) => seed.teamId);
+  const standing = standings(seeds, matchups);
+  const order = places ?? standing.map((s) => s.teamId);
   const rounds: [string, string, Matchup[]][] = [
     ["ddd-playoff", "Playoff", matchups.filter((m) => m.key === "playoff-1st" || m.key === "playoff-3rd")],
     ["ddd-round-2", "Round 2", matchups.filter((m) => m.key === "round2-1v4" || m.key === "round2-2v3")],
@@ -117,14 +121,14 @@ export function Doubles({ event, writer, onSaved }: { event: LinkEvent; writer: 
       {/* ddd-settled turns the ground deep green once the Playoff is final. */}
       <section className={`ddd-slip ddd-section ddd-standings${places ? " ddd-settled" : ""}`} aria-labelledby="ddd-standings">
         <h2 id="ddd-standings" className="ddd-slip-head">
-          {places ? "Final places" : "Shots so far"}
+          {places ? "Final places" : "Standings"}
         </h2>
         <ol className="ddd-seeds">
           {order.map((id, index) => (
             <TabRow
               key={id}
               team={teamOf(id)}
-              note={places ? `${PLACES[index]} · ${event.punishments[index]}` : `Seed ${index + 1}`}
+              note={places ? `${PLACES[index]} · ${event.punishments[index]}` : standingNote(standing[index], teamOf)}
               place={places ? index + 1 : null}
               total={totals[id]}
               lines={shotLines(id, matchups)}
@@ -136,6 +140,25 @@ export function Doubles({ event, writer, onSaved }: { event: LinkEvent; writer: 
       {places ? games : null}
     </>
   );
+}
+
+/** Where a Team stands before the Final places, in the Matchup card's words for what decided Round 2. */
+function standingNote(s: Standing, teamOf: (id: string) => Team): string {
+  const head = `Seed ${s.seed} · `;
+  const opponent = teamOf(s.opponent).name;
+  if (s.won === null) {
+    if (s.outcome) return `${head}Round 2 v ${opponent}, 2-2 · Waiting on an Organizer's call`;
+    if (s.scored === 0) return `${head}Round 2 v ${opponent}`;
+    return `${head}Round 2 v ${opponent} · Beat the forecast ${s.beat} of ${s.scored} so far`;
+  }
+  const how: Record<MatchupRule, string> = {
+    spreadWins: `${s.beat}-${s.scored - s.beat} on beating the forecast`,
+    margin: "2-2 on forecast margin",
+    points: "2-2 on points",
+    organizer: "2-2 on an Organizer's call",
+    unresolved: "2-2",
+  };
+  return `${head}${s.won ? "Won" : "Lost"} Round 2 v ${opponent}, ${how[s.outcome!.rule]} · Plays for ${s.won ? "1st" : "3rd"}`;
 }
 
 /** A Team's tab in the standings: tap the shot total for the Games that ran it up. */

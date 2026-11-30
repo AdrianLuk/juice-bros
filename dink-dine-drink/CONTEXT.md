@@ -69,7 +69,9 @@ Ranking the four Teams 1 to 4 on their Dreambreaker results, which decides the d
 Matchups (1 vs 4, 2 vs 3). Most Dreambreakers won ranks first. A tie is broken by, in
 order: the head-to-head Dreambreaker when exactly two Teams are tied, point difference
 across all three Dreambreakers, total points scored, then the Organizer's call. The
-standings say which rule decided each place.
+Seeding says which tiebreak decided a place, when one did. Its record reads "Dreambreakers
+2-1", never a bare "2-1": on the day (2026-11-28) a bare record read as the whole day's
+record and looked like the Playoff had been paired wrong.
 
 A Dreambreaker has no Spread and costs no shots: it is scored straight up and only seeds.
 
@@ -80,6 +82,11 @@ court.
 **Playoff**:
 The last round: the two Round 2 winners play for first and second, the two Round 2 losers
 for third and fourth. Same four-Game Matchups with Spreads.
+
+**Standings**:
+Where every Team stands once Round 2 starts: its seed, its Round 2 Matchup and what
+decided it, and which Playoff it plays (for 1st or for 3rd). Round 2 winners list first.
+Becomes the Final places once the Playoff is decided.
 
 **Final places**:
 Every Team's finishing position, first to fourth, set by the Playoff.

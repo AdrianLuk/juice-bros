@@ -14,6 +14,7 @@ import {
   shotLines,
   shotTotals,
   spreadResult,
+  standings,
   type GameFinal,
   type MatchupCall,
 } from "./matchups.ts";
@@ -263,6 +264,24 @@ describe("doublesMatchups: Round 2 and the Playoff", () => {
     const after = doublesMatchups(SEEDS, { ...all, calls: [] });
     assert.deepEqual(finalPlaces(after), ["t1", "t3", "t2", "t4"]);
     assert.deepEqual(shotTotals(TEAMS, after), { t1: 0, t2: 24, t3: 24, t4: 48 });
+  });
+
+  it("stands winners first, then Teams still playing, then losers, each by seed", () => {
+    // Seeds t3, t1, t4, t2. t4 (Seed 3) sweeps t1 (Seed 2); t3 v t2 has one Game in, won by t2 on the forecast.
+    const pending = {
+      spreads: [{ teamA: "t2", teamB: "t3", game: "mens" as const, lower: "a" as const, points: 5.5, sig: "" }],
+      games: [{ teamA: "t2", teamB: "t3", game: "mens" as const, scoreA: 8, scoreB: 11 }],
+    };
+    const matchups = doublesMatchups(SEEDS, { ...merge(sweep("t4", "t1"), pending), calls: [] });
+    assert.deepEqual(
+      standings(SEEDS, matchups).map(({ teamId, seed, opponent, won, beat, scored }) => [teamId, seed, opponent, won, beat, scored]),
+      [
+        ["t4", 3, "t1", true, 4, 4],
+        ["t3", 1, "t2", null, 0, 1],
+        ["t2", 4, "t3", null, 1, 1],
+        ["t1", 2, "t4", false, 0, 4],
+      ],
+    );
   });
 
   it("names the round the day is in, for the header", () => {

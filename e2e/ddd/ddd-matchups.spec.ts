@@ -99,6 +99,10 @@ test("four Games scored on the Score Link give the winner and the shots on the P
   await expect(tab(watcher, SEED_1)).toContainText("4 shots");
   await expect(tab(watcher, SEED_4)).toContainText("7 shots");
   await expect(tab(watcher, SEED_2)).toContainText("0 shots");
+  // The Standings say who goes where, and why.
+  await expect(tab(watcher, SEED_1)).toContainText(`Won Round 2 v ${SEED_4}, 2-2 on forecast margin · Plays for 1st`);
+  await expect(tab(watcher, SEED_4)).toContainText(`Lost Round 2 v ${SEED_1}, 2-2 on forecast margin · Plays for 3rd`);
+  await expect(tab(watcher, SEED_2)).toContainText(`Round 2 v ${SEED_3}`);
 });
 
 test("a Game with no Spread can't be scored", async ({ browser }) => {
