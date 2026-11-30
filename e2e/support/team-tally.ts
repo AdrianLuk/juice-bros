@@ -125,8 +125,15 @@ async function organizerEvent(headers: Headers, seeded: SeededTeamEvent): Promis
   return (await read.json()) as OrganizerDoc;
 }
 
+/** A second opening round and the Flight length (issue #747); the night as it was when left out. */
+export type NightFormat = { secondRound?: { red: number; blue: number }[]; flightRounds?: 1 | 3 };
+
 /** A fresh Organizer with a four-Team night (Matchups 16 & 19, 17 & 18). */
-export async function seedTeamEvent(name = "Tuesday Team Night", night: Night = TEAM_TALLY_NIGHT): Promise<SeededTeamEvent> {
+export async function seedTeamEvent(
+  name = "Tuesday Team Night",
+  night: Night = TEAM_TALLY_NIGHT,
+  format: NightFormat = {},
+): Promise<SeededTeamEvent> {
   const email = `team-tally-live-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 
   const created = await ok(
@@ -149,6 +156,8 @@ export async function seedTeamEvent(name = "Tuesday Team Night", night: Night = 
       p_event_date: torontoDate(0),
       p_teams: night.teams,
       p_matchups: night.matchups,
+      p_second_round: format.secondRound ?? [],
+      p_flight_rounds: format.flightRounds ?? 3,
     },
     "saving the Team Event",
   );

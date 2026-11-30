@@ -12,7 +12,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { TeamEventDoc } from "./event-doc.ts";
+import type { FlightRounds, TeamEventDoc } from "./event-doc.ts";
 import type { WriteResult } from "./live-seam.ts";
 import type { Roster } from "./roster.ts";
 
@@ -234,5 +234,23 @@ export async function swapFlightCourtsAsOrganizer(
     "team_tally_organizer_swap_flight_courts",
     { p_flight_id: flightId, p_other_flight_id: otherFlightId },
     "Swapping the courts",
+  );
+}
+
+/**
+ * The Organizer sets the Flight length, one Round or three (issue #747): on
+ * the night if need be, until a Flight has a score. Placed Flights get their
+ * Games rebuilt to match.
+ */
+export async function setFlightRoundsAsOrganizer(
+  supabase: SupabaseClient,
+  eventId: string,
+  rounds: FlightRounds,
+): Promise<WriteResult> {
+  return call(
+    supabase,
+    "team_tally_organizer_set_flight_rounds",
+    { p_event_id: eventId, p_rounds: rounds },
+    "Saving the Flight length",
   );
 }

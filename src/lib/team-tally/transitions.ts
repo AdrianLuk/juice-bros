@@ -17,6 +17,7 @@
 
 import {
   flightMatchups,
+  isScored,
   openingMatchups,
   type DocGame,
   type DocMatchup,
@@ -41,9 +42,9 @@ const ROUND_GAMES: [Round, GameKind][] = [
   [3, "teammates"],
 ];
 
-/** Six unscored Games, Round order, captains' game first. */
-function freshGames(matchupId: string): DocGame[] {
-  return ROUND_GAMES.map(([round, kind]) => ({
+/** Unscored Games for `rounds` Rounds (six, or two), Round order, captains' game first. */
+function freshGames(matchupId: string, rounds: number): DocGame[] {
+  return ROUND_GAMES.filter(([round]) => round <= rounds).map(([round, kind]) => ({
     id: `${matchupId}-r${round}-${kind}`,
     round,
     kind,
@@ -57,25 +58,27 @@ function freshGames(matchupId: string): DocGame[] {
 /**
  * Places the Flights from the opening standings as they stand: seeds 1 and 2
  * are Flight A on Match 1's court pair, 3 and 4 Flight B on Match 2's, and so
- * on, the higher seed red. The caller has checked the night is still in its
- * opening round (`team_tally_seed_flights` is internal for the same reason).
+ * on, the higher seed red, each with the night's Flight length in Rounds. The
+ * caller has checked the night is still in its opening round
+ * (`team_tally_seed_flights` is internal for the same reason).
  */
 export function placeFlights(event: TeamEventDoc, at: string): TeamEventDoc {
   const order = computeStandings(event).map((row) => row.teamId);
   const flights: DocMatchup[] = openingMatchups(event)
-    .slice()
+    .filter((match) => match.openingRound === 1)
     .sort((a, b) => a.number - b.number)
     .map((match) => {
       const id = `${event.id}-flight-${match.number}`;
       return {
         id,
         stage: "flight",
+        openingRound: null,
         number: match.number,
         flightLetter: String.fromCharCode(64 + match.number),
         courtPair: [match.courtPair[0], match.courtPair[1]],
         redTeamId: order[2 * match.number - 2],
         blueTeamId: order[2 * match.number - 1],
-        games: freshGames(id),
+        games: freshGames(id, event.flightRounds),
         doneAt: null,
         doneByTeamId: null,
         dreambreakerWinnerId: null,
@@ -162,4 +165,29 @@ export function resumeNight(event: TeamEventDoc): Transition {
     return { ok: false, problem: "Every Flight is done. Reopen a Flight to play it again." };
   }
   return { ok: true, event: { ...event, status: "flights" } };
+}
+
+/**
+ * The Organizer sets the Flight length (one Round or three), on the night if
+ * need be: before Seeding it only changes the setting, and once the Flights
+ * are placed it rebuilds their Games to match. Refused once any Flight has a
+ * score, or the night is over. Mirrors `team_tally_organizer_set_flight_rounds`.
+ */
+export function setFlightRounds(event: TeamEventDoc, rounds: TeamEventDoc["flightRounds"]): Transition {
+  if (event.status === "finished") return { ok: false, problem: FINISHED };
+  if (flightMatchups(event).some((flight) => flight.games.some(isScored))) {
+    return { ok: false, problem: "A Flight has a score, so the Flight length stays." };
+  }
+  return {
+    ok: true,
+    event: {
+      ...event,
+      flightRounds: rounds,
+      matchups: event.matchups.map((matchup) =>
+        matchup.stage === "flight" && rounds !== event.flightRounds
+          ? { ...matchup, games: freshGames(matchup.id, rounds) }
+          : matchup,
+      ),
+    },
+  };
 }

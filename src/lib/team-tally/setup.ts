@@ -6,6 +6,8 @@
  * problems it returns are shown to the Organizer as they are.
  */
 
+import type { FlightRounds } from "./event-doc.ts";
+
 export type SetupTeam = {
   /**
    * The saved Team's id, when editing. Saving with it keeps the Team's row,
@@ -32,7 +34,15 @@ export type TeamEventSetup = {
   /** `YYYY-MM-DD`. */
   date: string;
   teams: SetupTeam[];
+  /** The first opening round: its court pairs are the two Teams' home courts. */
   matchups: SetupMatchup[];
+  /**
+   * A second opening round, or empty for a night with one. Its Match k plays
+   * on first-round Match k's courts, and the Brief numbers it on from there.
+   */
+  secondRound: SetupMatchup[];
+  /** How many Rounds a Flight has: three, or one for a short night. */
+  flightRounds: FlightRounds;
 };
 
 export type SetupValidation = { ok: true } | { ok: false; problems: string[] };
@@ -69,9 +79,11 @@ export function parseSetup(json: string): TeamEventSetup | null {
   }
 
   if (typeof raw !== "object" || raw === null) return null;
-  const { name, date, teams, matchups } = raw as Record<string, unknown>;
+  // A setup posted before two opening rounds existed is one round, three-Round Flights.
+  const { name, date, teams, matchups, secondRound = [], flightRounds = 3 } = raw as Record<string, unknown>;
   if (typeof name !== "string" || typeof date !== "string") return null;
-  if (!Array.isArray(teams) || !Array.isArray(matchups)) return null;
+  if (!Array.isArray(teams) || !Array.isArray(matchups) || !Array.isArray(secondRound)) return null;
+  if (!Number.isInteger(flightRounds)) return null;
 
   const parsedTeams: SetupTeam[] = [];
   for (const team of teams) {
@@ -92,15 +104,29 @@ export function parseSetup(json: string): TeamEventSetup | null {
     parsedTeams.push(parsed);
   }
 
-  const parsedMatchups: SetupMatchup[] = [];
-  for (const matchup of matchups) {
+  const parsedMatchups = parsePairs(matchups);
+  const parsedSecond = parsePairs(secondRound);
+  if (!parsedMatchups || !parsedSecond) return null;
+
+  return {
+    name,
+    date,
+    teams: parsedTeams,
+    matchups: parsedMatchups,
+    secondRound: parsedSecond,
+    flightRounds: flightRounds as TeamEventSetup["flightRounds"],
+  };
+}
+
+function parsePairs(list: unknown[]): SetupMatchup[] | null {
+  const pairs: SetupMatchup[] = [];
+  for (const matchup of list) {
     if (typeof matchup !== "object" || matchup === null) return null;
     const { red, blue } = matchup as Record<string, unknown>;
     if (!Number.isInteger(red) || !Number.isInteger(blue)) return null;
-    parsedMatchups.push({ red: red as number, blue: blue as number });
+    pairs.push({ red: red as number, blue: blue as number });
   }
-
-  return { name, date, teams: parsedTeams, matchups: parsedMatchups };
+  return pairs;
 }
 
 /** The format's ceiling: Flights are lettered A to Z, two Teams each. */
@@ -204,5 +230,56 @@ export function validateSetup(setup: TeamEventSetup): SetupValidation {
     }
   }
 
+  if (setup.flightRounds !== 1 && setup.flightRounds !== 3) {
+    problems.push("A Flight is one Round or three.");
+  }
+  if (setup.secondRound.length > 0) {
+    problems.push(...secondRoundProblems(setup));
+  }
+
   return problems.length === 0 ? { ok: true } : { ok: false, problems };
+}
+
+/**
+ * A second opening round: one Match per first-round Match (Match k plays on
+ * first-round Match k's courts), every Team once, and no pair that already
+ * meets in the first round.
+ */
+function secondRoundProblems({ teams, matchups, secondRound }: TeamEventSetup): string[] {
+  const problems: string[] = [];
+  if (secondRound.length !== matchups.length) {
+    problems.push(
+      `The second round needs ${matchups.length} Matches, one on each first-round Match's courts.`,
+    );
+  }
+
+  const played = new Map<number, number>();
+  secondRound.forEach((matchup, index) => {
+    const pair = [matchup.red, matchup.blue];
+    if (matchup.red === matchup.blue || pair.some((team) => !Number.isInteger(team) || team < 0 || team >= teams.length)) {
+      problems.push(`Match ${matchups.length + index + 1} needs two different Teams.`);
+      return;
+    }
+    for (const team of pair) played.set(team, (played.get(team) ?? 0) + 1);
+
+    const rematch = matchups.some(
+      (first) =>
+        (first.red === matchup.red && first.blue === matchup.blue) ||
+        (first.red === matchup.blue && first.blue === matchup.red),
+    );
+    if (rematch) {
+      problems.push(
+        `${teamLabel(teams[matchup.red], matchup.red)} and ${teamLabel(teams[matchup.blue], matchup.blue)} already play each other in the first round.`,
+      );
+    }
+  });
+
+  teams.forEach((team, index) => {
+    const count = played.get(index) ?? 0;
+    if (count > 1) problems.push(`${teamLabel(team, index)} is in more than one second-round Match.`);
+  });
+  teams.forEach((team, index) => {
+    if (!played.has(index)) problems.push(`${teamLabel(team, index)} isn't in a second-round Match.`);
+  });
+  return problems;
 }

@@ -13,11 +13,18 @@ import { after, test } from "node:test";
 
 import { anonClient, createTestUser, deleteTestUser, type TestUser } from "../db-test-support.ts";
 import { flightMatchups, type TeamEventDoc } from "./event-doc.ts";
-import { loadTeamEvent, saveTeamEvent } from "./events.ts";
+import { loadTeamEvent, saveTeamEvent, SetupRefused } from "./events.ts";
 import { finalPlaces } from "./final-places.ts";
-import { loadOrganizerEvent, markDoneByLink, saveScoreAsOrganizer, setDreambreakerByLink } from "./live-events.ts";
+import {
+  loadOrganizerEvent,
+  markDoneByLink,
+  saveScoreAsOrganizer,
+  setDreambreakerByLink,
+  setFlightRoundsAsOrganizer,
+  setSlotsByLink,
+} from "./live-events.ts";
 import type { TeamEventSetup } from "./setup.ts";
-import { finishMatchup } from "./transitions.ts";
+import { finishMatchup, setFlightRounds } from "./transitions.ts";
 
 const users: TestUser[] = [];
 
@@ -41,6 +48,8 @@ const NIGHT: TeamEventSetup = {
     { red: 2, blue: 3 },
     { red: 4, blue: 5 },
   ],
+  secondRound: [],
+  flightRounds: 3,
 };
 
 type Score = [number, number];
@@ -166,4 +175,111 @@ test("the database and the port place the same Flights and end the night the sam
   assert.equal(db.status, "finished");
   assert.deepEqual(shape(local), shape(db));
   assert.deepEqual(finalPlaces(local), finalPlaces(db));
+});
+
+/** Four of the parity night's Teams over two opening rounds, with one-Round Flights. */
+const TWO_ROUNDS: TeamEventSetup = {
+  ...NIGHT,
+  name: "Two Rounds Night",
+  teams: NIGHT.teams.slice(0, 4),
+  matchups: [
+    { red: 0, blue: 1 },
+    { red: 2, blue: 3 },
+  ],
+  secondRound: [
+    { red: 0, blue: 2 },
+    { red: 1, blue: 3 },
+  ],
+  flightRounds: 1,
+};
+
+test("two opening rounds: the second round on the first round's courts, seeded on the total, one-Round Flights, the same in both", async () => {
+  const organizer = await createTestUser("Team Tally Two Rounds");
+  users.push(organizer);
+
+  await assert.rejects(
+    saveTeamEvent(organizer.supabase, { ...TWO_ROUNDS, secondRound: [{ red: 1, blue: 0 }, { red: 2, blue: 3 }] }),
+    (error: unknown) => error instanceof SetupRefused && error.message === "Two Teams already play each other in the first round.",
+  );
+
+  const eventId = await saveTeamEvent(organizer.supabase, TWO_ROUNDS);
+  const loaded = (await loadTeamEvent(organizer.supabase, eventId))!;
+  assert.deepEqual([loaded.matchups, loaded.secondRound, loaded.flightRounds], [TWO_ROUNDS.matchups, TWO_ROUNDS.secondRound, 1]);
+  const tokens = loaded.teams.map((team) => team.scoreToken);
+  const read = async () => (await loadOrganizerEvent(organizer.supabase, eventId))!;
+  const tokenOf = (event: TeamEventDoc, teamId: string) => tokens[event.teams.findIndex((team) => team.id === teamId)];
+
+  let db = await read();
+  assert.deepEqual([db.openingRounds, db.flightRounds], [2, 1]);
+  assert.deepEqual(
+    db.matchups.map(({ openingRound, number, courtPair }) => [openingRound, number, courtPair]),
+    [
+      [1, 1, ["16", "19"]],
+      [1, 2, ["17", "18"]],
+      [2, 3, ["16", "19"]],
+      [2, 4, ["17", "18"]],
+    ],
+  );
+
+  // Every opening Matchup scored (Match 1 tied, its Dreambreaker to blue), then done in order.
+  for (const [index, matchup] of db.matchups.entries()) {
+    for (const [g, [red, blue]] of [...OPENING, OPENING[1]][index].entries()) {
+      assert.deepEqual(await saveScoreAsOrganizer(organizer.supabase, matchup.games[g].id, red, blue), { ok: true });
+    }
+  }
+  const tied = db.matchups[0];
+  assert.deepEqual(await setDreambreakerByLink(anonClient(), tokens[1], tied.id, tied.blueTeamId), { ok: true });
+
+  db = await read();
+  let local = db;
+  for (const matchup of db.matchups) {
+    assert.deepEqual(await markDoneByLink(anonClient(), tokenOf(db, matchup.redTeamId), matchup.id), { ok: true });
+    local = doneLocally(local, matchup.id, matchup.redTeamId);
+    assert.equal(local.status, (await read()).status, `after Match ${matchup.number} is done`);
+    if (matchup.number === 1) {
+      // Ben's first round is done, but his roster stays open for his second round Matchup: a sub can come in.
+      const ben = TWO_ROUNDS.teams[0];
+      const swapped = { slotA: ben.slotA, slotB: ben.slotB, slotC: "Jack Sock" };
+      assert.deepEqual(await setSlotsByLink(anonClient(), tokens[0], swapped), { ok: true });
+      assert.deepEqual(await setSlotsByLink(anonClient(), tokens[0], ben), { ok: true });
+    }
+  }
+
+  db = await read();
+  assert.equal(db.status, "flights");
+  assert.deepEqual(shape(local), shape(db));
+  assert.deepEqual(
+    flightMatchups(db).map((flight) => flight.games.length),
+    [2, 2],
+  );
+
+  // The Flight length switches both ways until a Flight has a score.
+  assert.deepEqual(await setFlightRoundsAsOrganizer(organizer.supabase, eventId, 3), { ok: true });
+  const long = setFlightRounds(local, 3);
+  assert.ok(long.ok);
+  db = await read();
+  assert.deepEqual(shape(long.event), shape(db));
+  assert.deepEqual(await setFlightRoundsAsOrganizer(organizer.supabase, eventId, 1), { ok: true });
+  db = await read();
+  assert.deepEqual(shape(local), shape(db));
+
+  // Two Games each, then done: the night ends.
+  for (const flight of flightMatchups(db)) {
+    for (const [g, [red, blue]] of FLIGHTS[2].slice(0, 2).entries()) {
+      assert.deepEqual(await saveScoreAsOrganizer(organizer.supabase, flight.games[g].id, red, blue), { ok: true });
+    }
+  }
+  assert.deepEqual(await setFlightRoundsAsOrganizer(organizer.supabase, eventId, 3), {
+    ok: false,
+    problem: "A Flight has a score, so the Flight length stays.",
+  });
+  db = await read();
+  local = db;
+  for (const flight of flightMatchups(db)) {
+    assert.deepEqual(await markDoneByLink(anonClient(), tokenOf(db, flight.redTeamId), flight.id), { ok: true });
+    local = doneLocally(local, flight.id, flight.redTeamId);
+  }
+  db = await read();
+  assert.equal(db.status, "finished");
+  assert.deepEqual(shape(local), shape(db));
 });

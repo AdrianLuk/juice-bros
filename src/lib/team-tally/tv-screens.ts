@@ -140,7 +140,8 @@ function standingsScreens(teamCount: number, dwellMs: number, label: string = SC
  */
 export function tvScreens(event: Pick<TeamEventDoc, "status" | "matchups">): TvScreen[] {
   const flights = flightMatchups(event);
-  const teamCount = openingMatchups(event).length * 2;
+  // First-round Matchups only: a two-round night plays every Team twice.
+  const teamCount = openingMatchups(event).filter((matchup) => matchup.openingRound !== 2).length * 2;
 
   if (event.status === "finished" && flights.length > 0) {
     return [

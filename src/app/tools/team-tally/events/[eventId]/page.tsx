@@ -51,7 +51,7 @@ export default async function TeamEventPage({ params }: { params: Promise<{ even
     <div className="flex w-full flex-1 flex-col">
       <TtHead
         title={event.name}
-        meta={`${eventDateLabel(event.date)} · ${event.teams.length} Teams · ${event.matchups.length} Matchups`}
+        meta={`${eventDateLabel(event.date)} · ${event.teams.length} Teams · ${event.matchups.length + event.secondRound.length} Matchups`}
         actions={
           <>
             <CopyBriefButton brief={brief} />

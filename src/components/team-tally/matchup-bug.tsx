@@ -1,4 +1,4 @@
-import { liveRound, matchupLabel, teamName, type DocMatchup, type DocTeam } from "@/lib/team-tally/event-doc";
+import { liveRound, matchupLabel, roundsOf, teamName, type DocMatchup, type DocTeam } from "@/lib/team-tally/event-doc";
 import { matchupWinnerId, needsDreambreaker } from "@/lib/team-tally/matchup-done";
 import { bugRows } from "@/lib/team-tally/score-bug";
 import { ScoreBug } from "./score-bug";
@@ -30,6 +30,7 @@ export function MatchupBug({ matchup, teams }: { matchup: DocMatchup; teams: Map
       label={matchupLabel(matchup)}
       liveRound={done ? undefined : liveRound(matchup)}
       final={final}
+      rounds={roundsOf(matchup).length}
       red={side(matchup.redTeamId, "red")}
       blue={side(matchup.blueTeamId, "blue")}
     />

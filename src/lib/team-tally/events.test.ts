@@ -33,9 +33,22 @@ test("a loaded Team Event becomes a Brief in MATCH order, each Team with its own
       { red: 3, blue: 2 },
       { red: 0, blue: 1 },
     ],
+    secondRound: [
+      { red: 0, blue: 2 },
+      { red: 1, blue: 3 },
+    ],
+    flightRounds: 1,
   };
 
   const input = briefInputFor(event, "https://juicebrospickleball.com");
+  assert.deepEqual(
+    input.secondRound?.map(({ red, blue }) => [red.captain, blue.captain]),
+    [
+      ["Ben Johns", "Anna Leigh Waters"],
+      ["Federico Staksrud", "Christian Alshon"],
+    ],
+  );
+  assert.equal(input.flightRounds, 1);
 
   assert.equal(input.publicLink, "https://juicebrospickleball.com/tools/team-tally/live/public-token");
   assert.deepEqual(

@@ -33,6 +33,7 @@ export function ScoreBug({
   blue,
   liveRound,
   final,
+  rounds = 3,
 }: {
   /** What the bar says, e.g. "Match 1 · Courts 21 & 18". */
   label: string;
@@ -42,6 +43,8 @@ export function ScoreBug({
   liveRound?: 1 | 2 | 3;
   /** The Matchup is done: what its FINAL bar says, e.g. "Winner · Golden Set". */
   final?: string;
+  /** Round columns: 3, or 1 for a one-Round Flight. */
+  rounds?: number;
 }) {
   const classes = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
   const now = (round: number) => liveRound === round && "tt-now";
@@ -56,11 +59,11 @@ export function ScoreBug({
           <span className="tt-bug-final">Final</span>
         </div>
       )}
-      <div className="tt-bug" role="table" aria-label={label}>
+      <div className="tt-bug" role="table" aria-label={label} data-rounds={rounds}>
         <span role="columnheader" aria-colspan={3} className="tt-bug-head tt-bug-label">
           {label}
         </span>
-        {[1, 2, 3].map((round) => (
+        {[1, 2, 3].slice(0, rounds).map((round) => (
           <span key={round} role="columnheader" className={classes("tt-bug-head", now(round))}>
             R{round}
           </span>
@@ -97,7 +100,7 @@ export function ScoreBug({
                 <span role="rowheader" className={classes("tt-bug-game", line)}>
                   {game}
                 </span>
-                {team.rows[kind].map((cell, round) => (
+                {team.rows[kind].slice(0, rounds).map((cell, round) => (
                   <span key={round} role="cell" className={cellClass(cell, round + 1, line)}>
                     {cell.points ?? "–"}
                   </span>

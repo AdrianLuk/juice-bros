@@ -20,6 +20,7 @@ function matchup(scores: ([number, number] | null)[], extra: Partial<DocMatchup>
   return {
     id: "m1",
     stage: "opening",
+    openingRound: 1,
     number: 1,
     flightLetter: null,
     courtPair: ["16", "19"],
@@ -80,4 +81,19 @@ test("a Dreambreaker only matters on a tie: Team score names the winner otherwis
 
 test("a Matchup already done says so", () => {
   assert.equal(doneProblem(matchup(PLAYED, { doneAt: "2026-10-13T20:00:00Z" })), "This Matchup is already done.");
+});
+
+test("a one-Round Flight is done once its two Games are in", () => {
+  const short = matchup([[11, 8], [9, 11]], { stage: "flight", number: 1, flightLetter: "A", openingRound: null });
+  assert.equal(doneProblem(short), null);
+  assert.equal(matchupWinnerId(short), "ben");
+
+  const open = matchup([[11, 8], null], { stage: "flight", number: 1, flightLetter: "A", openingRound: null });
+  assert.equal(doneProblem(open), "Round 1's teammates' game has no score yet.");
+});
+
+test("a tied one-Round Flight plays a Dreambreaker", () => {
+  const tied = matchup([[11, 9], [9, 11]], { stage: "flight", number: 1, flightLetter: "A", openingRound: null });
+  assert.equal(needsDreambreaker(tied), true);
+  assert.equal(doneProblem(tied), "Tied 20-20. Record who won the Dreambreaker first.");
 });

@@ -15,7 +15,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(79);
+select plan(83);
 
 create temporary table tt_expected (fn text, args text[], anon boolean, signed_in boolean) on commit drop;
 insert into tt_expected values
@@ -28,7 +28,7 @@ insert into tt_expected values
   ('team_tally_set_dreambreaker', array['text', 'uuid', 'uuid'], true, true),
   ('team_tally_score_problem', array['integer', 'integer'], true, true),
   -- The signed-in Organizer.
-  ('team_tally_save_event', array['uuid', 'text', 'date', 'jsonb', 'jsonb'], false, true),
+  ('team_tally_save_event', array['uuid', 'text', 'date', 'jsonb', 'jsonb', 'jsonb', 'integer'], false, true),
   ('team_tally_owns_event', array['uuid'], false, true),
   ('team_tally_is_superadmin', array[]::text[], false, true),
   ('team_tally_organizer_event', array['uuid'], false, true),
@@ -43,6 +43,7 @@ insert into tt_expected values
   ('team_tally_organizer_put_ahead', array['uuid', 'uuid'], false, true),
   ('team_tally_organizer_end_event', array['uuid'], false, true),
   ('team_tally_organizer_resume_event', array['uuid'], false, true),
+  ('team_tally_organizer_set_flight_rounds', array['uuid', 'integer'], false, true),
   -- The link generator: a column default, run by the Organizer who saves.
   ('team_tally_short_token', array['integer'], false, true),
   -- Internal.
@@ -58,6 +59,7 @@ insert into tt_expected values
   ('team_tally_seed_keys', array['uuid'], false, false),
   ('team_tally_lock_event', array['uuid'], false, false),
   ('team_tally_done_problem', array['uuid'], false, false),
+  ('team_tally_current_matchup', array['uuid'], false, false),
   ('team_tally_owns_matchup', array['uuid'], false, false),
   ('team_tally_games_done_lock', array[]::text[], false, false),
   ('team_tally_player_slots_done_lock', array[]::text[], false, false),

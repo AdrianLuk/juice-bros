@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, type CSSProperties } from "react";
 
-import { flightMatchups, openingMatchups } from "@/lib/team-tally/event-doc";
+import { flightMatchups, openingMatchups, ROUND_NAMES } from "@/lib/team-tally/event-doc";
 import { eventDateLabel } from "@/lib/team-tally/format";
 import type { LiveSeam } from "@/lib/team-tally/live-seam";
 import { isStale } from "@/lib/team-tally/live-sync";
@@ -140,8 +140,19 @@ export function PublicScreen({
               </section>
 
               <section aria-label="Matchups" className="grid content-start gap-2">
-                <h2 className="tt-sect">{flights.length > 0 ? "Opening round" : "Matchups"}</h2>
-                <ul className="tt-matchup-list">{opening.map(matchupItem)}</ul>
+                <h2 className="tt-sect">{flights.length > 0 ? (event.openingRounds === 2 ? "Opening rounds" : "Opening round") : "Matchups"}</h2>
+                {event.openingRounds === 2 ? (
+                  ([1, 2] as const).map((round) => (
+                    <section key={round} aria-label={ROUND_NAMES[round]} className="grid gap-2">
+                      <h3 className="tt-sect">{ROUND_NAMES[round]}</h3>
+                      <ul className="tt-matchup-list">
+                        {opening.filter((matchup) => matchup.openingRound === round).map(matchupItem)}
+                      </ul>
+                    </section>
+                  ))
+                ) : (
+                  <ul className="tt-matchup-list">{opening.map(matchupItem)}</ul>
+                )}
               </section>
             </div>
           )}

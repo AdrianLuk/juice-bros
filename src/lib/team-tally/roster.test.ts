@@ -15,7 +15,7 @@ test("a Team's scored Rounds count its current Matchup only: its Flight once it 
     lastEditedByTeamId: null,
   });
   const matchup = (id: string, red: string, blue: string, games: ReturnType<typeof game>[], stage: DocMatchup["stage"] = "opening"): DocMatchup => ({
-    id, stage, number: 1, flightLetter: null, courtPair: ["1", "2"], redTeamId: red, blueTeamId: blue, games,
+    id, stage, openingRound: stage === "opening" ? 1 : null, number: 1, flightLetter: null, courtPair: ["1", "2"], redTeamId: red, blueTeamId: blue, games,
     doneAt: null, doneByTeamId: null, dreambreakerWinnerId: null,
   });
 

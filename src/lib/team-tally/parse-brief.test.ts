@@ -364,6 +364,29 @@ test("parse(generate(event)) gives back the same Teams and Matchups", () => {
   );
 });
 
+test("a two-round brief fills the first round only", () => {
+  const matchups: BriefMatchup[] = [
+    {
+      red: team("Ben Johns", "Golden Set", "16", ["Anna Leigh Waters", "Collin Johns", "Anna Bright"]),
+      blue: team("Federico Staksrud", null, "19", ["Catherine Parenteau", "Andrei Daescu", "Jorja Johnson"]),
+    },
+    {
+      red: team("Hayden Patriquin", "Kitchen Kings", "17", ["Tyra Black", "Gabriel Tardio", "Lea Jansen"]),
+      blue: team("Christian Alshon", "Erne Gang", "18", ["Jessie Irvine", "JW Johnson", "Kaitlyn Christian"]),
+    },
+  ];
+  const publicLink = "https://example.com/live/abc";
+  const secondRound = [
+    { red: matchups[0].red, blue: matchups[1].red },
+    { red: matchups[0].blue, blue: matchups[1].blue },
+  ];
+
+  assert.deepEqual(
+    parseBrief(generateBrief({ matchups, secondRound, publicLink })),
+    parseBrief(generateBrief({ matchups, publicLink })),
+  );
+});
+
 function strip(parsed: ParsedTeam) {
   const { flagged, ...fields } = parsed;
   assert.deepEqual(flagged, []);

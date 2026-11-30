@@ -42,6 +42,8 @@ function fourTeamNight(): TeamEventSetup {
       { red: 0, blue: 1 },
       { red: 2, blue: 3 },
     ],
+    secondRound: [],
+    flightRounds: 3,
   };
 }
 
@@ -167,4 +169,63 @@ test("a Matchup naming a Team that isn't there is refused", () => {
   setup.matchups[1] = { red: 2, blue: 7 };
 
   assert.equal(validateSetup(setup).ok, false);
+});
+
+/** The four-Team night over two opening rounds: Ben v Anna (Match 3), Federico v Christian (Match 4). */
+function twoRoundNight(): TeamEventSetup {
+  return {
+    ...fourTeamNight(),
+    secondRound: [
+      { red: 0, blue: 2 },
+      { red: 1, blue: 3 },
+    ],
+  };
+}
+
+test("a second opening round with every Team once and no rematch is valid", () => {
+  assert.deepEqual(validateSetup(twoRoundNight()), { ok: true });
+});
+
+test("a second-round rematch is refused, naming both Teams", () => {
+  const setup = twoRoundNight();
+  setup.secondRound = [
+    { red: 1, blue: 0 },
+    { red: 2, blue: 3 },
+  ];
+  assert.deepEqual(problemsOf(setup), [
+    "Team Federico Staksrud and Team Ben Johns already play each other in the first round.",
+    "Team Anna Leigh Waters and Team Christian Alshon already play each other in the first round.",
+  ]);
+});
+
+test("every Team plays once in the second round too", () => {
+  const setup = twoRoundNight();
+  setup.secondRound = [
+    { red: 0, blue: 2 },
+    { red: 0, blue: 3 },
+  ];
+  assert.deepEqual(problemsOf(setup), [
+    "Team Ben Johns is in more than one second-round Match.",
+    "Team Federico Staksrud isn't in a second-round Match.",
+  ]);
+});
+
+test("the second round has one Match per first-round Match", () => {
+  const setup = twoRoundNight();
+  setup.secondRound = [{ red: 0, blue: 2 }];
+  assert.ok(problemsOf(setup).includes("The second round needs 2 Matches, one on each first-round Match's courts."));
+});
+
+test("the Flight length is one Round or three", () => {
+  const setup = fourTeamNight();
+  setup.flightRounds = 2 as TeamEventSetup["flightRounds"];
+  assert.deepEqual(problemsOf(setup), ["A Flight is one Round or three."]);
+});
+
+test("a posted setup from before two opening rounds parses as one round with three-Round Flights", () => {
+  const older: Partial<TeamEventSetup> = fourTeamNight();
+  delete older.secondRound;
+  delete older.flightRounds;
+  assert.deepEqual(parseSetup(JSON.stringify(older)), fourTeamNight());
+  assert.deepEqual(parseSetup(JSON.stringify(twoRoundNight())), twoRoundNight());
 });

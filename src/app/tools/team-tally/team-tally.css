@@ -356,6 +356,8 @@ body:has(.tt-surface) {
   display: grid;
   grid-template-columns: 0.4rem minmax(0, 1fr) max-content repeat(3, 2.25rem) 3.25rem;
 }
+/* A one-Round Flight: one Round column. */
+.tt-bug[data-rounds="1"] { grid-template-columns: 0.4rem minmax(0, 1fr) max-content 2.25rem 3.25rem; }
 /* Only the grid's own cells (not the name and tag inside a team cell), at one
    class's weight so the cell classes below still win. */
 .tt-bug > :where(span),
@@ -1667,6 +1669,7 @@ html:has(.tt-public[data-view="tv"]) { overflow: hidden; }
 /* Sized in the bug's own em (the stage unit times the grid's scale), so the
    columns grow with the type. */
 .tt-tv .tt-bug { grid-template-columns: 0.5em minmax(0, 1fr) 5.2em repeat(3, 2.5em) 3.4em; }
+.tt-tv .tt-bug[data-rounds="1"] { grid-template-columns: 0.5em minmax(0, 1fr) 5.2em 2.5em 3.4em; }
 /* Round numerals sit in fixed cells with air between them, so "10 10 10"
    never reads as one string of digits across a room. */
 .tt-tv .tt-bug > :where(span),

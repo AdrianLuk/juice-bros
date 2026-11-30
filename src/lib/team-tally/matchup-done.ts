@@ -1,6 +1,7 @@
 /**
  * Matchup done (team-tally/CONTEXT.md, "Matchup done"): either captain's tap
- * that says a Matchup is over. It needs all six scores, and a Dreambreaker
+ * that says a Matchup is over. It needs every Game scored (six, or two in a
+ * one-Round Flight), and a Dreambreaker
  * winner if the Team scores are level, and it locks the Matchup until the
  * Organizer reopens it.
  *
@@ -9,7 +10,7 @@
  * message. Relative imports only, for `node --test`.
  */
 
-import { isScored, type DocMatchup } from "./event-doc.ts";
+import { isScored, roundsOf, type DocMatchup } from "./event-doc.ts";
 
 type MatchupScores = Pick<DocMatchup, "games">;
 
@@ -25,10 +26,10 @@ export function matchupTotals(matchup: MatchupScores): { red: number; blue: numb
 }
 
 function allScored(matchup: MatchupScores): boolean {
-  return matchup.games.length === 6 && matchup.games.every(isScored);
+  return matchup.games.length > 0 && matchup.games.every(isScored);
 }
 
-/** All six Games in and the Team scores level: a Dreambreaker decides it. */
+/** Every Game in and the Team scores level: a Dreambreaker decides it. */
 export function needsDreambreaker(matchup: MatchupScores): boolean {
   const { red, blue } = matchupTotals(matchup);
   return allScored(matchup) && red === blue;
@@ -54,7 +55,8 @@ export function doneProblem(
 ): string | null {
   if (matchup.doneAt) return "This Matchup is already done.";
 
-  for (const round of [1, 2, 3] as const) {
+  // Every Game the Matchup has: six, or two for a one-Round Flight.
+  for (const round of roundsOf(matchup)) {
     for (const kind of ["captains", "teammates"] as const) {
       const game = matchup.games.find((candidate) => candidate.round === round && candidate.kind === kind);
       if (!game || !isScored(game)) {
