@@ -57,7 +57,7 @@ function tieNote(row: StandingRow, below: StandingRow | undefined): string | nul
 export function StandingsTower({
   event,
   myTeamId,
-  label = "Standings · opening round",
+  label,
   positions,
   size,
   roundKey,
@@ -72,6 +72,7 @@ export function StandingsTower({
   roundKey?: boolean;
 }) {
   const standings = computeStandings(event);
+  label ??= event.openingRounds === 2 ? "Standings · both opening rounds" : "Standings · opening round";
   const moves = useMoves(standings);
 
   return (
@@ -79,6 +80,7 @@ export function StandingsTower({
       label={label}
       size={size}
       roundKey={roundKey}
+      openingRounds={event.openingRounds}
       final={event.status === "finished"}
       liveRound={event.status === "opening" ? openingLiveRound(event) : undefined}
       rows={standings

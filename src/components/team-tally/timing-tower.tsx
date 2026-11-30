@@ -98,6 +98,7 @@ export function TimingTower({
   size,
   final,
   roundKey = true,
+  openingRounds = 1,
 }: {
   rows: TowerRow[];
   label?: string;
@@ -108,6 +109,8 @@ export function TimingTower({
   final?: boolean;
   /** The line under the rows saying what R1, R2, R3 and Tot add up. */
   roundKey?: boolean;
+  /** Two on a two-round night, where every cell adds up both opening Matchups. */
+  openingRounds?: 1 | 2;
 }) {
   const list = useResortSlide(rows.map((row) => row.id ?? row.position).join(","));
 
@@ -172,8 +175,17 @@ export function TimingTower({
       </ol>
       {roundKey && (
         <p className="tt-tower-key">
-          <b>R1, R2, R3</b> are a Team&apos;s points from that Round&apos;s two Games: captains&apos; plus
-          teammates&apos;. <b>Tot</b> is all six.
+          {openingRounds === 2 ? (
+            <>
+              <b>R1, R2, R3</b> are a Team&apos;s points from that Round in both of its opening Matchups. <b>Tot</b> is
+              all twelve Games.
+            </>
+          ) : (
+            <>
+              <b>R1, R2, R3</b> are a Team&apos;s points from that Round&apos;s two Games: captains&apos; plus
+              teammates&apos;. <b>Tot</b> is all six.
+            </>
+          )}
         </p>
       )}
     </div>
