@@ -1,11 +1,11 @@
 "use client";
 
-import { isScored, liveRound, type DocMatchup, type DocTeam, type Round } from "@/lib/team-tally/event-doc";
+import { isScored, liveRound, roundsOf, type DocMatchup, type DocTeam, type Round } from "@/lib/team-tally/event-doc";
 import type { TeamWrites } from "@/lib/team-tally/live-seam";
 import { GameCard } from "./game-card";
 
 /**
- * A Matchup's three Rounds as score entry. The live Round leads, open, under
+ * A Matchup's Rounds (three, or one in a one-Round Flight) as score entry. The live Round leads, open, under
  * its LIVE mark; every other Round folds into one line (its two scores and a
  * FINAL stamp once both are in), and opens to its own score boxes. All six
  * Games stay editable until the Matchup is done; then they lock, read-only,
@@ -23,7 +23,7 @@ export function MatchupRounds({
   locked?: boolean;
 }) {
   const live = locked ? undefined : liveRound(matchup);
-  const order = ([1, 2, 3] as const).filter((round) => round !== live);
+  const order = roundsOf(matchup).filter((round) => round !== live);
   const rounds: Round[] = live ? [live, ...order] : [...order];
 
   const games = (round: Round) =>

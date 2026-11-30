@@ -17,6 +17,7 @@ import {
   saveScoreAsOrganizer,
   saveScoreByLink,
   seedNowAsOrganizer,
+  setFlightRoundsAsOrganizer,
   setDreambreakerAsOrganizer,
   setDreambreakerByLink,
   setSlotsAsOrganizer,
@@ -197,6 +198,15 @@ export async function resumeNight(eventId: string): Promise<WriteResult> {
   return asOrganizerOnly(
     (supabase) => resumeNightAsOrganizer(supabase, String(eventId)),
     "Couldn't resume the night. Try again.",
+  );
+}
+
+/** The Flight length (issue #747): one Round or three, until a Flight has a score. */
+export async function setFlightRounds(eventId: string, rounds: number): Promise<WriteResult> {
+  if (rounds !== 1 && rounds !== 3) return { ok: false, problem: "A Flight is one Round or three." };
+  return asOrganizerOnly(
+    (supabase) => setFlightRoundsAsOrganizer(supabase, String(eventId), rounds),
+    "Couldn't save the Flight length. Try again.",
   );
 }
 

@@ -13,6 +13,7 @@ import {
   saveGameScore,
   saveRoster,
   seedFlightsNow,
+  setFlightRounds,
   swapFlightCourts,
   type LiveReader,
   type LiveWriter,
@@ -78,6 +79,7 @@ export function useServerSeam(reader: Exclude<LiveReader, { kind: "public" }>, i
       orderTiedTeams: (teamIds) => thenRefresh(orderTiedTeams(eventId, teamIds)),
       endNight: () => thenRefresh(endNight(eventId)),
       resumeNight: () => thenRefresh(resumeNight(eventId)),
+      setFlightRounds: (rounds: 1 | 3) => thenRefresh(setFlightRounds(eventId, rounds)),
     };
   }, [readerKey, eventId, refresh]);
 

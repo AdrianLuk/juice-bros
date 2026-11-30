@@ -7,6 +7,7 @@ import type { LiveSeam, OrganizerWrites } from "@/lib/team-tally/live-seam";
 import { isStale } from "@/lib/team-tally/live-sync";
 import { EndNightPanel } from "./end-night-panel";
 import { FlightHandoff } from "./flight-handoff";
+import { FlightLengthPanel } from "./flight-length-panel";
 import { MatchupBug } from "./matchup-bug";
 import { MatchupDonePanel } from "./matchup-done-panel";
 import { MatchupRounds } from "./matchup-rounds";
@@ -80,13 +81,27 @@ export function OrganizerScreen({ live }: { live: LiveSeam<{ by: "organizer" } &
         </section>
         <div className="grid content-start gap-4">
           <SeedingPanel event={event} writes={writes} />
+          <FlightLengthPanel event={event} writes={writes} />
           <EndNightPanel event={event} writes={writes} />
         </div>
       </div>
 
       {flights.length > 0 && <div className="tt-organizer-matchups">{flights.map(matchupSection)}</div>}
-      {flights.length > 0 && <h2 className="tt-sect">Opening round</h2>}
-      <div className="tt-organizer-matchups">{opening.map(matchupSection)}</div>
+      {event.openingRounds === 2 ? (
+        ([1, 2] as const).map((round) => (
+          <section key={round} aria-label={round === 1 ? "First round" : "Second round"} className="grid gap-4">
+            <h2 className="tt-sect">{round === 1 ? "First round" : "Second round"}</h2>
+            <div className="tt-organizer-matchups">
+              {opening.filter((matchup) => matchup.openingRound === round).map(matchupSection)}
+            </div>
+          </section>
+        ))
+      ) : (
+        <>
+          {flights.length > 0 && <h2 className="tt-sect">Opening round</h2>}
+          <div className="tt-organizer-matchups">{opening.map(matchupSection)}</div>
+        </>
+      )}
     </div>
   );
 }
