@@ -31,6 +31,7 @@ function matchup(
   return {
     id: `m${number}`,
     stage: "opening",
+    openingRound: 1,
     number,
     flightLetter: null,
     courtPair: ["1", "2"],
@@ -59,6 +60,8 @@ function night(matchups: DocMatchup[]): TeamEventDoc {
     matchups,
     seededAt: null,
     tieOrder: [],
+    openingRounds: 1,
+    flightRounds: 3,
   };
 }
 
@@ -241,5 +244,29 @@ test("a tie inside one Flight, or one a rule settled, is nobody's call", () => {
       ]),
     ),
     [],
+  );
+});
+
+test("over two opening rounds, a Team's row adds up both of its Matchups", () => {
+  const event: TeamEventDoc = {
+    ...night([
+      matchup(1, "ben", "fed", [[11, 8], [11, 9], [7, 11], [11, 6], [9, 11], [11, 4]], { doneAt: "2026-12-01T20:00:00Z" }),
+      matchup(2, "hay", "chr", [[11, 2], [11, 3], [11, 4], [11, 5], [11, 6], [11, 7]], { doneAt: "2026-12-01T20:00:00Z" }),
+      matchup(3, "chr", "ben", [[11, 9], null, null, null, null, null], { openingRound: 2 }),
+      matchup(4, "fed", "hay", [null, null, null, null, null, null], { openingRound: 2 }),
+    ]),
+    openingRounds: 2,
+  };
+
+  const ben = computeStandings(event).find((row) => row.teamId === "ben")!;
+  assert.equal(ben.teamScore, 60 + 9);
+  assert.equal(ben.pointDiff, 60 - 49 + (9 - 11));
+  assert.equal(ben.gamesWon, 4);
+  assert.deepEqual(ben.rounds, [22 + 9, 18, 20]);
+  // Ben plays blue in round 2, his current Matchup.
+  assert.equal(ben.side, "blue");
+  assert.deepEqual(
+    computeStandings(event).map((row) => row.teamId),
+    ["ben", "hay", "fed", "chr"],
   );
 });

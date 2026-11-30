@@ -112,6 +112,7 @@ export function demoNight(date: string): DemoNight {
     return {
       id,
       stage: "opening",
+      openingRound: 1,
       number: index + 1,
       flightLetter: null,
       courtPair: COURT_PAIRS[index],
@@ -134,6 +135,8 @@ export function demoNight(date: string): DemoNight {
       matchups,
       seededAt: null,
       tieOrder: [],
+      openingRounds: 1,
+      flightRounds: 3,
     },
     myTeamId: teamId(0),
   };

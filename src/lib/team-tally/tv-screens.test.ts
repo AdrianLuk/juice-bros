@@ -22,6 +22,7 @@ function flight(letter: string, scores: ([number, number] | null)[]): DocMatchup
   return {
     id: `flight-${letter}`,
     stage: "flight",
+    openingRound: null,
     number: letter.charCodeAt(0) - 64,
     flightLetter: letter,
     courtPair: ["16", "19"],
@@ -35,7 +36,7 @@ function flight(letter: string, scores: ([number, number] | null)[]): DocMatchup
 }
 
 function opening(number: number): DocMatchup {
-  return { ...flight("A", NONE), id: `match-${number}`, stage: "opening", number, flightLetter: null };
+  return { ...flight("A", NONE), id: `match-${number}`, stage: "opening", openingRound: 1, number, flightLetter: null };
 }
 
 const openingNight = (count: number) => ({

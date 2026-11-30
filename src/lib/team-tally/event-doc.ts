@@ -27,6 +27,12 @@ export type DocGame = {
 export type DocMatchup = {
   id: string;
   stage: "opening" | "flight";
+  /**
+   * Which opening round an opening Matchup belongs to; null for a Flight. A
+   * night with two opening rounds numbers round 2's Matchups on from round
+   * 1's (Match 3 and 4 after Match 1 and 2), so `number` stays unique.
+   */
+  openingRound: 1 | 2 | null;
   number: number;
   flightLetter: string | null;
   courtPair: [string, string];
@@ -65,6 +71,10 @@ export type TeamEventDoc = {
   seededAt: string | null;
   /** Teams the Organizer has ordered for a tie on every count, first ahead. */
   tieOrder: string[];
+  /** How many opening Matchups each Team plays before Seeding. */
+  openingRounds: 1 | 2;
+  /** How many Rounds a Flight Matchup has. */
+  flightRounds: 1 | 3;
 };
 
 /** The opening Matchups, in MATCH order. */
@@ -120,18 +130,17 @@ export function setupIsSet(event: Pick<TeamEventDoc, "status" | "matchups">): bo
   return event.status !== "opening" || event.matchups.some((matchup) => matchup.games.some(isScored));
 }
 
+/** The Rounds a Matchup has, in order: 1 to 3, or just 1 for a one-Round Flight. */
+export function roundsOf(matchup: Pick<DocMatchup, "games">): Round[] {
+  return [...new Set(matchup.games.map((game) => game.round))].sort();
+}
+
 /**
  * The Round being played: the first with a Game still unscored. Undefined once
- * all six Games have a score.
+ * every Game has a score.
  */
 export function liveRound(matchup: Pick<DocMatchup, "games">): Round | undefined {
-  for (const round of [1, 2, 3] as const) {
-    const roundGames = matchup.games.filter((game) => game.round === round);
-    if (roundGames.length === 0 || roundGames.some((game) => !isScored(game))) {
-      return round;
-    }
-  }
-  return undefined;
+  return matchup.games.find((game) => !isScored(game))?.round;
 }
 
 /** A Team's side in a Matchup, or undefined when it doesn't play in it. */
@@ -142,12 +151,28 @@ export function sideOf(matchup: Pick<DocMatchup, "redTeamId" | "blueTeamId">, te
 }
 
 /**
- * The Rounds with a score in this Team's current Matchup (its Flight once it
- * has one, else its opening Matchup): their slots are pinned against a reorder.
+ * A Team's current Matchup: its Flight once it has one, else its first opening
+ * Matchup not yet done, else its last. On a two-round night a Team moves to its
+ * round 2 Matchup as soon as its own round 1 Matchup is done.
+ * `team_tally_current_matchup` in the database picks the same one.
+ */
+export function currentMatchup<M extends Pick<DocMatchup, "stage" | "number" | "doneAt" | "redTeamId" | "blueTeamId">>(
+  event: { matchups: readonly M[] },
+  teamId: string,
+): M | undefined {
+  const mine = event.matchups.filter((matchup) => sideOf(matchup, teamId));
+  const flight = mine.find((matchup) => matchup.stage === "flight");
+  if (flight) return flight;
+  const opening = mine.filter((matchup) => matchup.stage === "opening").sort((a, b) => a.number - b.number);
+  return opening.find((matchup) => matchup.doneAt === null) ?? opening.at(-1);
+}
+
+/**
+ * The Rounds with a score in this Team's current Matchup: their slots are
+ * pinned against a reorder.
  */
 export function scoredRoundsFor(event: Pick<TeamEventDoc, "matchups">, teamId: string): Round[] {
-  const mine = event.matchups.filter((matchup) => sideOf(matchup, teamId));
-  const current = mine.find((matchup) => matchup.stage === "flight") ?? mine[0];
+  const current = currentMatchup(event, teamId);
   const rounds = new Set<Round>(current?.games.filter(isScored).map((game) => game.round));
   return [...rounds].sort();
 }

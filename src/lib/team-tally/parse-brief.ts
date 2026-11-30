@@ -174,6 +174,8 @@ export function parseBrief(text: string): ParsedBrief {
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (line === "") continue;
+    // A two-round brief's second round repeats the same Teams: setup fills round 1 only.
+    if (/\bsecond round\b/i.test(line)) break;
 
     const header = line.match(MATCH_HEADER);
     if (header) {

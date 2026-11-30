@@ -130,3 +130,47 @@ test("a blank nickname prints like no nickname at all", () => {
   assert.match(brief, /^🔵 Team Federico Staksrud$/m);
   assert.doesNotMatch(brief, /“”/);
 });
+
+test("a two-round night's Brief lists the second round on the first round's courts, numbered on", () => {
+  const [match1, match2] = twelveTeamMatchups().slice(0, 2);
+  const brief = generateBrief({
+    publicLink: `${SITE}/live/public-four`,
+    matchups: [match1, match2],
+    secondRound: [
+      { red: match1.red, blue: match2.red },
+      { red: match1.blue, blue: match2.blue },
+    ],
+  });
+
+  const section = [
+    "🔁 SECOND ROUND",
+    "Same teams, new opponents, on the same courts. Score it from the same link.",
+    "",
+    "🏓 MATCH 3 — Courts 16 & 19",
+    "🔴 Team Ben Johns — “Golden Set”",
+    "🆚",
+    "🔵 Team Hayden Patriquin",
+    "",
+    "🏓 MATCH 4 — Courts 17 & 18",
+    "🔴 Team Federico Staksrud — “Third Shot Drop”",
+    "🆚",
+    "🔵 Team Christian Alshon — “Kitchen Kings”",
+    "",
+    "🔄 ROUND FORMAT",
+  ].join("\n");
+  assert.ok(brief.includes(section), brief);
+
+  const flights = ["After both rounds' team scores are totaled:", "🅰️ Top 2 teams → Flight A", "🅱️ Next 2 teams → Flight B"];
+  assert.ok(brief.includes(flights.join("\n")), brief);
+});
+
+test("a one-Round Flight's Brief says a single round decides each flight", () => {
+  const brief = generateBrief({ publicLink: `${SITE}/live/x`, matchups: twelveTeamMatchups(), flightRounds: 1 });
+  assert.ok(
+    brief.includes(
+      "Once teams are placed into their respective flights, a single round decides each flight: Captain + Player A 🆚 Opposing Captain + Player A, and the remaining two players against the remaining two.",
+    ),
+    brief,
+  );
+  assert.ok(!brief.includes("the same 3-round team format"));
+});

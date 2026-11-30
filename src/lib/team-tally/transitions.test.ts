@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { flightMatchups, type DocGame, type DocMatchup, type TeamEventDoc } from "./event-doc.ts";
-import { endNight, finishMatchup, placeFlights, resumeNight } from "./transitions.ts";
+import { endNight, finishMatchup, placeFlights, resumeNight, setFlightRounds } from "./transitions.ts";
 
 type Score = [number, number] | null;
 
@@ -23,6 +23,7 @@ function opening(number: number, red: string, blue: string, courts: [string, str
   return {
     id,
     stage: "opening",
+    openingRound: 1,
     number,
     flightLetter: null,
     courtPair: courts,
@@ -76,6 +77,8 @@ function night(overrides: Partial<TeamEventDoc> = {}): TeamEventDoc {
     ],
     seededAt: null,
     tieOrder: [],
+    openingRounds: 1,
+    flightRounds: 3,
     ...overrides,
   };
 }
@@ -315,4 +318,89 @@ test("Resume the night is refused while the night is running and when every Flig
     ok: false,
     problem: "Every Flight is done. Reopen a Flight to play it again.",
   });
+});
+
+/** Four Teams over two opening rounds: t1 v t2 and t3 v t4, then t1 v t3 (Match 3) and t2 v t4 (Match 4). */
+function twoRounds(overrides: Partial<TeamEventDoc> = {}): TeamEventDoc {
+  return night({
+    openingRounds: 2,
+    matchups: [
+      opening(1, "t1", "t2", ["16", "19"], RED_60_49),
+      opening(2, "t3", "t4", ["17", "18"], RED_50_61),
+      { ...opening(3, "t1", "t3", ["16", "19"], RED_50_61), openingRound: 2 },
+      { ...opening(4, "t2", "t4", ["17", "18"], RED_60_49), openingRound: 2 },
+    ],
+    ...overrides,
+  });
+}
+
+test("on a two-round night the Flights wait for both rounds, then seed on the total", () => {
+  const roundOneDone = done(done(twoRounds(), "m1"), "m2");
+  assert.equal(roundOneDone.status, "opening");
+
+  const seeded = done(done(roundOneDone, "m3"), "m4");
+  assert.equal(seeded.status, "flights");
+  // Totals: t1 60+50, t2 49+60, t3 50+61, t4 61+49.
+  assert.deepEqual(
+    flightMatchups(seeded).map(({ number, courtPair, redTeamId, blueTeamId, openingRound }) => ({
+      number,
+      courtPair,
+      redTeamId,
+      blueTeamId,
+      openingRound,
+    })),
+    [
+      { number: 1, courtPair: ["16", "19"], redTeamId: "t3", blueTeamId: "t1", openingRound: null },
+      { number: 2, courtPair: ["17", "18"], redTeamId: "t4", blueTeamId: "t2", openingRound: null },
+    ],
+  );
+});
+
+test("a one-Round Flight is placed with two Games, and is done once they are in", () => {
+  const seeded = done(done(night({ flightRounds: 1 }), "m1"), "m2");
+  const [flightA] = flightMatchups(seeded);
+  assert.deepEqual(
+    flightA.games.map((game) => [game.round, game.kind]),
+    [
+      [1, "captains"],
+      [1, "teammates"],
+    ],
+  );
+
+  const scored: TeamEventDoc = {
+    ...seeded,
+    matchups: seeded.matchups.map((matchup) =>
+      matchup.id === flightA.id ? { ...matchup, games: games(matchup.id, [[11, 3], [11, 5]]) } : matchup,
+    ),
+  };
+  assert.equal(done(scored, flightA.id).matchups.find((matchup) => matchup.id === flightA.id)?.doneAt, AT);
+});
+
+test("the Flight length switches until a Flight has a score, rebuilding the placed Flights' Games", () => {
+  const before = setFlightRounds(night(), 1);
+  assert.ok(before.ok);
+  assert.equal(before.event.flightRounds, 1);
+
+  const seeded = done(done(night(), "m1"), "m2");
+  const short = setFlightRounds(seeded, 1);
+  assert.ok(short.ok);
+  assert.deepEqual(
+    flightMatchups(short.event).map((flight) => flight.games.length),
+    [2, 2],
+  );
+  const long = setFlightRounds(short.event, 3);
+  assert.ok(long.ok);
+  assert.deepEqual(
+    flightMatchups(long.event).map((flight) => flight.games.length),
+    [6, 6],
+  );
+
+  const [flightA] = flightMatchups(long.event);
+  const started: TeamEventDoc = {
+    ...long.event,
+    matchups: long.event.matchups.map((matchup) =>
+      matchup.id === flightA.id ? { ...matchup, games: games(matchup.id, [[11, 3], null, null, null, null, null]) } : matchup,
+    ),
+  };
+  assert.deepEqual(setFlightRounds(started, 1), { ok: false, problem: "A Flight has a score, so the Flight length stays." });
 });

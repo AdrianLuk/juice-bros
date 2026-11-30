@@ -18,11 +18,10 @@ function entry(
   return {
     teamId,
     setupIndex,
-    matchupId: matchup,
+    matchups: [{ id: matchup, won: record.won ?? null }],
     teamScore: record.score,
     pointDiff: record.diff,
     gamesWon: record.games,
-    wonMatchup: record.won ?? null,
   };
 }
 
@@ -209,4 +208,33 @@ test("each rule reads as the standings say it", () => {
   assert.equal(tieRuleLabel("gamesWon"), "Ahead on Games won");
   assert.equal(tieRuleLabel("organizer"), "Level on every count: organizer's call");
   assert.equal(tieRuleLabel("level"), "Level, same Flight");
+});
+
+test("over two opening rounds, a tie between Teams that met goes to the winner of the Matchup they played", () => {
+  // Round 1: ben v fed, hay v chr. Round 2: ben v hay, fed v chr. Ben and Hayden
+  // finish level on Team score and differential; Hayden won the round 2 Matchup
+  // between them, so Hayden goes ahead despite fewer Games won.
+  const two = (teamId: string, setupIndex: number, played: [string, boolean][], score: number, diff: number, games: number): SeedEntry => ({
+    teamId,
+    setupIndex,
+    matchups: played.map(([id, won]) => ({ id, won })),
+    teamScore: score,
+    pointDiff: diff,
+    gamesWon: games,
+  });
+
+  assert.deepEqual(
+    order([
+      two("ben", 0, [["m1", true], ["m3", false]], 110, 6, 8),
+      two("fed", 1, [["m1", false], ["m4", true]], 100, -2, 6),
+      two("hay", 2, [["m2", true], ["m3", true]], 110, 6, 5),
+      two("chr", 3, [["m2", false], ["m4", false]], 90, -10, 5),
+    ]),
+    [
+      ["hay", null],
+      ["ben", "matchupWinner"],
+      ["fed", "teamScore"],
+      ["chr", "teamScore"],
+    ],
+  );
 });

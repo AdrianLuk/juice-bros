@@ -6,8 +6,9 @@
  * brief they already send by hand, and are kept exactly. That includes their
  * em-dashes: the site's "no em-dashes" copy rule covers Team Tally's own UI,
  * not text written in someone else's voice. The only lines Team Tally adds are
- * the Public Link (once, under TEAM MATCHUPS) and each Team's Score Link (under
- * its roster).
+ * the Public Link (once, under TEAM MATCHUPS), each Team's Score Link (under
+ * its roster), and, for the formats the Organizer's brief predates, the SECOND
+ * ROUND section and the one-Round Flight sentence.
  *
  * Pure and relative-import-only, so `node --test` loads it directly.
  */
@@ -33,6 +34,13 @@ export type BriefMatchup = {
 
 export type BriefInput = {
   matchups: BriefMatchup[];
+  /**
+   * A second opening round (empty or absent for a night with one): its Match k
+   * plays on first-round Match k's courts, and is numbered on from the first.
+   */
+  secondRound?: BriefMatchup[];
+  /** Rounds in a Flight: three (the default), or one. */
+  flightRounds?: 1 | 3;
   publicLink: string;
 };
 
@@ -79,16 +87,26 @@ In each round, the remaining two players from each team will play against the re
 🎯 First to 11 points, win by 2
 ⏰ OR 15-minute time limit — whichever comes first
 
-🏆 FLIGHTS
-After all team scores are totaled:`;
+🏆 FLIGHTS`;
 
-const CLOSING = `⚡ TIEBREAKER — DREAMBREAKER
+const TOTALED = "After all team scores are totaled:";
+const TOTALED_TWO_ROUNDS = "After both rounds' team scores are totaled:";
+
+const TIEBREAKER = `⚡ TIEBREAKER — DREAMBREAKER
 If teams are tied, a Dreambreaker will be played.
 Captains/coaches will select the singles order, with players rotating through singles play.
 
-🏆 FLIGHT CHAMPIONSHIPS
-Once teams are placed into their respective flights, the same 3-round team format will be used to determine the winner of each flight.
-🔥 LET'S PLAY!
+🏆 FLIGHT CHAMPIONSHIPS`;
+
+const FLIGHT_FORMAT = {
+  3: "Once teams are placed into their respective flights, the same 3-round team format will be used to determine the winner of each flight.",
+  1: "Once teams are placed into their respective flights, a single round decides each flight: Captain + Player A 🆚 Opposing Captain + Player A, and the remaining two players against the remaining two.",
+};
+
+const SECOND_ROUND = `🔁 SECOND ROUND
+Same teams, new opponents, on the same courts. Score it from the same link.`;
+
+const CLOSING = `🔥 LET'S PLAY!
 Come ready to:
 🏓 COMPETE
 🤝 SUPPORT YOUR TEAM
@@ -100,14 +118,14 @@ Good luck to everyone!
 
 🏓🔥 LET THE GAMES BEGIN! 🔥🏆`;
 
-function teamBlock(marker: string, team: BriefTeam): string {
+function teamHeading(marker: string, team: BriefTeam): string {
   const nickname = team.nickname?.trim();
-  const heading = nickname
-    ? `${marker} Team ${team.captain} — “${nickname}”`
-    : `${marker} Team ${team.captain}`;
+  return nickname ? `${marker} Team ${team.captain} — “${nickname}”` : `${marker} Team ${team.captain}`;
+}
 
+function teamBlock(marker: string, team: BriefTeam): string {
   return [
-    heading,
+    teamHeading(marker, team),
     `Court ${team.homeCourt}`,
     [team.captain, team.slotA, team.slotB, team.slotC].join(" • "),
     `🔗 Score link: ${team.scoreLink}`,
@@ -132,15 +150,40 @@ function flightLines(flightCount: number): string {
   }).join("\n");
 }
 
-export function generateBrief({ matchups, publicLink }: BriefInput): string {
+/** A second-round Match: on first-round Match `index`'s courts, Teams by name only (their rosters are above). */
+function secondRoundBlock(matchup: BriefMatchup, first: BriefMatchup, number: number): string {
+  return [
+    `🏓 MATCH ${number} — Courts ${first.red.homeCourt} & ${first.blue.homeCourt}`,
+    teamHeading("🔴", matchup.red),
+    "🆚",
+    teamHeading("🔵", matchup.blue),
+  ].join("\n");
+}
+
+export function generateBrief({ matchups, secondRound = [], flightRounds = 3, publicLink }: BriefInput): string {
+  const second =
+    secondRound.length > 0
+      ? [
+          SECOND_ROUND,
+          "",
+          ...secondRound.map(
+            (matchup, index) => `${secondRoundBlock(matchup, matchups[index], matchups.length + index + 1)}\n`,
+          ),
+        ]
+      : [];
+
   return [
     OPENING,
     `📺 Live standings: ${publicLink}`,
     "",
     ...matchups.map((matchup, index) => `${matchupBlock(matchup, index)}\n`),
+    ...second,
     FORMAT,
+    secondRound.length > 0 ? TOTALED_TWO_ROUNDS : TOTALED,
     flightLines(matchups.length),
     "",
+    TIEBREAKER,
+    FLIGHT_FORMAT[flightRounds],
     CLOSING,
   ].join("\n");
 }

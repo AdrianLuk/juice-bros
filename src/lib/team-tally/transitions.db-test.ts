@@ -41,6 +41,8 @@ const NIGHT: TeamEventSetup = {
     { red: 2, blue: 3 },
     { red: 4, blue: 5 },
   ],
+  secondRound: [],
+  flightRounds: 3,
 };
 
 type Score = [number, number];

@@ -40,6 +40,8 @@ function fourTeamNight(): TeamEventSetup {
       { red: 2, blue: 3 },
       { red: 0, blue: 1 },
     ],
+    secondRound: [],
+    flightRounds: 3,
   };
 }
 

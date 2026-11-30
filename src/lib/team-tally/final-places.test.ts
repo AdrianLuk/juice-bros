@@ -28,6 +28,7 @@ function flight(
   return {
     id: `flight-${letter}`,
     stage: "flight",
+    openingRound: null,
     number,
     flightLetter: letter,
     courtPair: [String(number * 2 + 14), String(number * 2 + 15)],

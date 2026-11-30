@@ -9,11 +9,11 @@
  *   3. Games won;
  *   4. the Organizer's order (their setup order until they say otherwise).
  *
- * Rule 1 is for two Teams: a group of three or more never all played each
- * other (each Team plays one opening Matchup), so it skips to point
+ * On a two-round night every count is added up over both opening rounds.
+ *
+ * Rule 1 is for two Teams only: a group of three or more skips to point
  * differential, and any pair a later rule leaves level restarts at rule 1.
- * Because each Team has one opponent, that restart is the same as a plain
- * sort key: Team score, point differential, the Matchup winner within a pair
+ * That restart is the same as a plain sort key: Team score, point differential, the Matchup winner within a pair
  * level on both, Games won, the Matchup winner within a pair level on all
  * three, then the Organizer. `team_tally_seed_order` in the database sorts on
  * the same key, so the Flights it places match these standings.
@@ -23,18 +23,20 @@
  * `node --test`.
  */
 
-/** One Team's opening record, as Seeding reads it. */
+/** One Team's opening record, as Seeding reads it: totals across every opening Matchup it played. */
 export type SeedEntry = {
   teamId: string;
   /** Position in the Organizer's setup, from 0. */
   setupIndex: number;
-  /** The opening Matchup it played: two entries sharing one played each other. */
-  matchupId: string;
+  /**
+   * The opening Matchups it played (one, or two on a two-round night): two
+   * entries sharing one played each other. `won` says whether it won that
+   * Matchup (by Team score, or the Dreambreaker on a tie); null while undecided.
+   */
+  matchups: { id: string; won: boolean | null }[];
   teamScore: number;
   pointDiff: number;
   gamesWon: number;
-  /** Whether it won that Matchup (by Team score, or the Dreambreaker on a tie); null while undecided. */
-  wonMatchup: boolean | null;
 };
 
 /** Which rule put a Team below the one above it. */
@@ -61,8 +63,10 @@ function pairWins(entries: SeedEntry[], same: (a: SeedEntry, b: SeedEntry) => bo
   const wins = new Map<string, number>();
   for (const entry of entries) {
     const level = entries.filter((other) => same(entry, other));
-    const pair = level.length === 2 && level[0].matchupId === level[1].matchupId;
-    wins.set(entry.teamId, pair && entry.wonMatchup === true ? 1 : 0);
+    const opponent = level.length === 2 ? level.find((other) => other !== entry)! : undefined;
+    // Rematches are refused at setup, so a pair met in at most one Matchup.
+    const met = entry.matchups.find((mine) => opponent?.matchups.some((theirs) => theirs.id === mine.id));
+    wins.set(entry.teamId, met?.won === true ? 1 : 0);
   }
   return wins;
 }
