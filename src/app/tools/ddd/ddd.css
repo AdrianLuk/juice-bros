@@ -1247,6 +1247,11 @@ body:has(.ddd-surface) {
   flex-wrap: wrap;
 }
 
+/* The note wraps inside its column, so the shot total stays beside it however long the Standings line runs. */
+.ddd-tab-row .ddd-seed-body {
+  flex: 1 1 0;
+}
+
 /* The total is the tap target for the Games behind it. */
 .ddd-seed button.ddd-tab-total {
   min-height: 2.75rem;

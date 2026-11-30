@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import type { LiveReader, LiveWriter } from "@/lib/ddd/actions/live";
 import { moveGame, swapCourtTurns } from "@/lib/ddd/actions/courts";
@@ -143,22 +143,30 @@ export function Doubles({ event, writer, onSaved }: { event: LinkEvent; writer: 
 }
 
 /** Where a Team stands before the Final places, in the Matchup card's words for what decided Round 2. */
-function standingNote(s: Standing, teamOf: (id: string) => Team): string {
+function standingNote(s: Standing, teamOf: (id: string) => Team): ReactNode {
   const head = `Seed ${s.seed} · `;
   const opponent = teamOf(s.opponent).name;
+  // nowrap: a phone otherwise breaks "2-2" at its hyphen.
+  const score = (text: string) => <span className="whitespace-nowrap">{text}</span>;
   if (s.won === null) {
-    if (s.outcome) return `${head}Round 2 v ${opponent}, 2-2 · Waiting on an Organizer's call`;
+    if (s.outcome) return <>{head}Round 2 v {opponent}, {score("2-2")} · Waiting on an Organizer&apos;s call</>;
     if (s.scored === 0) return `${head}Round 2 v ${opponent}`;
     return `${head}Round 2 v ${opponent} · Beat the forecast ${s.beat} of ${s.scored} so far`;
   }
-  const how: Record<MatchupRule, string> = {
-    spreadWins: `${s.beat}-${s.scored - s.beat} on beating the forecast`,
-    margin: "2-2 on forecast margin",
-    points: "2-2 on points",
-    organizer: "2-2 on an Organizer's call",
-    unresolved: "2-2",
+  const how: Record<MatchupRule, [string, string]> = {
+    spreadWins: [`${s.beat}-${s.scored - s.beat}`, "on beating the forecast"],
+    margin: ["2-2", "on forecast margin"],
+    points: ["2-2", "on points"],
+    organizer: ["2-2", "on an Organizer's call"],
+    unresolved: ["2-2", ""],
   };
-  return `${head}${s.won ? "Won" : "Lost"} Round 2 v ${opponent}, ${how[s.outcome!.rule]} · Plays for ${s.won ? "1st" : "3rd"}`;
+  const [tally, rule] = how[s.outcome!.rule];
+  return (
+    <>
+      {head}
+      {s.won ? "Won" : "Lost"} Round 2 v {opponent}, {score(tally)} {rule} · Plays for {s.won ? "1st" : "3rd"}
+    </>
+  );
 }
 
 /** A Team's tab in the standings: tap the shot total for the Games that ran it up. */
@@ -171,7 +179,7 @@ function TabRow({
   teamOf,
 }: {
   team: Team;
-  note: string;
+  note: ReactNode;
   place: number | null;
   total: number;
   lines: ShotLine[];
