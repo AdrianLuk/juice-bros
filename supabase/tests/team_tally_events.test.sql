@@ -28,8 +28,8 @@ select has_table('public', 'team_tally_player_slots', 'Player slots are a table'
 select has_table('public', 'team_tally_matchups', 'Matchups are a table');
 select has_table('public', 'team_tally_games', 'Games are a table');
 select has_function(
-  'public', 'team_tally_save_event', array['uuid', 'text', 'date', 'jsonb', 'jsonb'],
-  'team_tally_save_event(uuid, text, date, jsonb, jsonb) exists'
+  'public', 'team_tally_save_event', array['uuid', 'text', 'date', 'jsonb', 'jsonb', 'jsonb', 'integer'],
+  'team_tally_save_event(uuid, text, date, jsonb, jsonb, jsonb, integer) exists'
 );
 select has_function(
   'public', 'team_tally_public_event', array['text'],

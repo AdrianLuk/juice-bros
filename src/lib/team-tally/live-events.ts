@@ -236,3 +236,21 @@ export async function swapFlightCourtsAsOrganizer(
     "Swapping the courts",
   );
 }
+
+/**
+ * The Organizer sets the Flight length, one Round or three (issue #747): on
+ * the night if need be, until a Flight has a score. Placed Flights get their
+ * Games rebuilt to match.
+ */
+export async function setFlightRoundsAsOrganizer(
+  supabase: SupabaseClient,
+  eventId: string,
+  rounds: 1 | 3,
+): Promise<WriteResult> {
+  return call(
+    supabase,
+    "team_tally_organizer_set_flight_rounds",
+    { p_event_id: eventId, p_rounds: rounds },
+    "Saving the Flight length",
+  );
+}

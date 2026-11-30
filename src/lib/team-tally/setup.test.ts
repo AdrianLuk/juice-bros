@@ -223,7 +223,9 @@ test("the Flight length is one Round or three", () => {
 });
 
 test("a posted setup from before two opening rounds parses as one round with three-Round Flights", () => {
-  const { secondRound: _second, flightRounds: _flight, ...older } = fourTeamNight();
+  const older: Partial<TeamEventSetup> = fourTeamNight();
+  delete older.secondRound;
+  delete older.flightRounds;
   assert.deepEqual(parseSetup(JSON.stringify(older)), fourTeamNight());
   assert.deepEqual(parseSetup(JSON.stringify(twoRoundNight())), twoRoundNight());
 });

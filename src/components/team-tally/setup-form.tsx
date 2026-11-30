@@ -59,17 +59,49 @@ function hasEnteredTeams(matchups: MatchupDraft[]): boolean {
   );
 }
 
-/** The saved setup as Matchup blocks, which is how the form shows it. */
-function toDrafts(setup: TeamEventSetup): MatchupDraft[] {
-  return setup.matchups.map(({ red, blue }) => ({
-    key: nextKey(),
-    red: { ...setup.teams[red], key: nextKey() },
-    blue: { ...setup.teams[blue], key: nextKey() },
+/** A second-round Match: two Teams by their draft keys. */
+type PairDraft = { red: string; blue: string };
+
+/** The saved setup as Matchup blocks, which is how the form shows it, and its second round by Team key. */
+function toDrafts(setup: TeamEventSetup): { matchups: MatchupDraft[]; secondRound: PairDraft[] } {
+  const keyOf = new Map<number, string>();
+  const matchups = setup.matchups.map(({ red, blue }) => {
+    const drafts = { key: nextKey(), red: { ...setup.teams[red], key: nextKey() }, blue: { ...setup.teams[blue], key: nextKey() } };
+    keyOf.set(red, drafts.red.key);
+    keyOf.set(blue, drafts.blue.key);
+    return drafts;
+  });
+  const secondRound = setup.secondRound.map(({ red, blue }) => ({ red: keyOf.get(red) ?? "", blue: keyOf.get(blue) ?? "" }));
+  return { matchups, secondRound };
+}
+
+/**
+ * The second round the form starts from: each first-round red Team against
+ * the next Match's blue Team, which never repeats a first-round pairing.
+ */
+function rotation(matchups: MatchupDraft[]): PairDraft[] {
+  return matchups.map((matchup, index) => ({
+    red: matchup.red.key,
+    blue: matchups[(index + 1) % matchups.length].blue.key,
   }));
 }
 
+/** The picked second round, while it still names every current Team; else the rotation. */
+function secondRoundFor(picked: PairDraft[], matchups: MatchupDraft[]): PairDraft[] {
+  const keys = new Set(matchups.flatMap(({ red, blue }) => [red.key, blue.key]));
+  const fits = picked.length === matchups.length && picked.every(({ red, blue }) => keys.has(red) && keys.has(blue));
+  return fits ? picked : rotation(matchups);
+}
+
 /** Back to the setup shape: Teams in Matchup order, each Matchup a pair. */
-function toSetup(name: string, date: string, matchups: MatchupDraft[]): TeamEventSetup {
+function toSetup(
+  name: string,
+  date: string,
+  matchups: MatchupDraft[],
+  secondRound: PairDraft[],
+  flightRounds: TeamEventSetup["flightRounds"],
+): TeamEventSetup {
+  const indexOf = new Map(matchups.flatMap(({ red, blue }, index) => [[red.key, index * 2], [blue.key, index * 2 + 1]] as const));
   const strip = (team: TeamDraft): SetupTeam => ({
     ...(team.id ? { id: team.id } : {}),
     nickname: team.nickname,
@@ -84,6 +116,8 @@ function toSetup(name: string, date: string, matchups: MatchupDraft[]): TeamEven
     date,
     teams: matchups.flatMap((matchup) => [strip(matchup.red), strip(matchup.blue)]),
     matchups: matchups.map((_, index) => ({ red: index * 2, blue: index * 2 + 1 })),
+    secondRound: secondRound.map(({ red, blue }) => ({ red: indexOf.get(red) ?? -1, blue: indexOf.get(blue) ?? -1 })),
+    flightRounds,
   };
 }
 
@@ -126,9 +160,20 @@ export function SetupForm({
   const [state, formAction, pending] = useActionState(saveTeamEventAction, EMPTY);
   const [name, setName] = useState(initial?.name ?? "");
   const [date, setDate] = useState(initial?.date ?? defaultDate);
-  const [matchups, setMatchups] = useState<MatchupDraft[]>(() =>
-    initial ? toDrafts(initial) : [blankMatchup(), blankMatchup()],
-  );
+  const [drafted] = useState(() => (initial ? toDrafts(initial) : null));
+  const [matchups, setMatchups] = useState<MatchupDraft[]>(() => drafted?.matchups ?? [blankMatchup(), blankMatchup()]);
+  const [twoRounds, setTwoRounds] = useState((initial?.secondRound.length ?? 0) > 0);
+  const [pickedSecond, setPickedSecond] = useState<PairDraft[]>(drafted?.secondRound ?? []);
+  const secondRound = secondRoundFor(pickedSecond, matchups);
+  const [flightRounds, setFlightRounds] = useState<TeamEventSetup["flightRounds"]>(initial?.flightRounds ?? 3);
+  const teamOptions = matchups.flatMap(({ red, blue }) => [
+    { key: red.key, label: mapName(red, "red") },
+    { key: blue.key, label: mapName(blue, "blue") },
+  ]);
+
+  function pickSecond(index: number, side: "red" | "blue", teamKey: string) {
+    setPickedSecond(secondRound.map((pair, at) => (at === index ? { ...pair, [side]: teamKey } : pair)));
+  }
 
   const pasteId = useId();
   const [pasted, setPasted] = useState("");
@@ -220,7 +265,11 @@ export function SetupForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-8">
-      <input type="hidden" name="setup" value={JSON.stringify(toSetup(name, date, matchups))} />
+      <input
+        type="hidden"
+        name="setup"
+        value={JSON.stringify(toSetup(name, date, matchups, twoRounds ? secondRound : [], flightRounds))}
+      />
       {eventId && <input type="hidden" name="eventId" value={eventId} />}
 
       <div className="tt-sheet tt-section-body flex flex-col gap-4">
@@ -374,6 +423,101 @@ export function SetupForm({
           {matchups.length * 2} Teams, {matchups.length} Flights. Up to 52 Teams.
         </p>
       </div>
+
+      <div className="tt-sheet">
+        <div className="tt-section-head">
+          <h2 className="tt-h2">Format</h2>
+        </div>
+        <div className="tt-section-body grid gap-6 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="tt-opening-rounds" className="tt-label">
+              Before the Flights
+            </label>
+            <select
+              id="tt-opening-rounds"
+              className="tt-field"
+              value={twoRounds ? "2" : "1"}
+              onChange={(event) => setTwoRounds(event.target.value === "2")}
+            >
+              <option value="1">One opening round</option>
+              <option value="2">Two opening rounds</option>
+            </select>
+            <p className="text-sm text-(--tt-ink-dim)">
+              {twoRounds
+                ? "You pair the second round too. Flights seed on the total of both."
+                : "Flights seed on the opening round."}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="tt-flight-rounds" className="tt-label">
+              Each Flight
+            </label>
+            <select
+              id="tt-flight-rounds"
+              className="tt-field"
+              value={String(flightRounds)}
+              onChange={(event) => setFlightRounds(event.target.value === "1" ? 1 : 3)}
+            >
+              <option value="3">Three Rounds</option>
+              <option value="1">One Round</option>
+            </select>
+            <p className="text-sm text-(--tt-ink-dim)">
+              {flightRounds === 1
+                ? "Captain and Player A against the other captain and Player A, and the other two against each other. You can change this on the night until a Flight has a score."
+                : "The same three Rounds as the opening round. You can change this on the night until a Flight has a score."}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {twoRounds && (
+        <div className="tt-sheet">
+          <div className="tt-section-head">
+            <h2 className="tt-h2">Second round</h2>
+            <p className="tt-meta m-0">Same courts as the first round</p>
+          </div>
+          <ol className="tt-section-body flex flex-col gap-6">
+            {secondRound.map((pair, index) => {
+              const number = matchups.length + index + 1;
+              const first = matchups[index];
+              const courts =
+                first.red.homeCourt.trim() && first.blue.homeCourt.trim()
+                  ? `Courts ${first.red.homeCourt.trim()} & ${first.blue.homeCourt.trim()}`
+                  : `Match ${index + 1}'s courts`;
+              return (
+                <li key={first.key} className="flex flex-col gap-3">
+                  <p className="tt-legend m-0">
+                    Match {number}
+                    <span className="tt-meta font-normal normal-case tracking-normal">{courts}</span>
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(["red", "blue"] as const).map((side) => (
+                      <div key={side} className="flex min-w-0 flex-col gap-2">
+                        <label htmlFor={`tt-second-${index}-${side}`} className="tt-label flex items-center gap-2">
+                          <span aria-hidden className={`tt-side ${side === "red" ? "tt-side-red" : "tt-side-blue"}`} />
+                          Match {number}, team {side === "red" ? 1 : 2}
+                        </label>
+                        <select
+                          id={`tt-second-${index}-${side}`}
+                          className="tt-field"
+                          value={pair[side]}
+                          onChange={(event) => pickSecond(index, side, event.target.value)}
+                        >
+                          {teamOptions.map((option) => (
+                            <option key={option.key} value={option.key}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
 
       {state.problems && state.problems.length > 0 && (
         <div role="alert" className="tt-sheet tt-section-body border-(--tt-flag)">

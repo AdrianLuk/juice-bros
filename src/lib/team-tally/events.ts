@@ -41,8 +41,12 @@ export type LoadedTeamEvent = {
   publicToken: string;
   /** In setup order. */
   teams: SavedTeam[];
-  /** Opening Matchups in MATCH order, by index into `teams`. */
+  /** First-round Matchups in MATCH order, by index into `teams`. */
   matchups: SetupMatchup[];
+  /** Second-round Matchups in MATCH order; empty for a one-round night. */
+  secondRound: SetupMatchup[];
+  /** Rounds in a Flight: 3, or 1. */
+  flightRounds: 1 | 3;
 };
 
 /**
@@ -77,6 +81,8 @@ export async function saveTeamEvent(
       homeCourt: team.homeCourt,
     })),
     p_matchups: setup.matchups.map(({ red, blue }) => ({ red, blue })),
+    p_second_round: setup.secondRound.map(({ red, blue }) => ({ red, blue })),
+    p_flight_rounds: setup.flightRounds,
   });
 
   if (error?.code === "22023") {
@@ -139,7 +145,7 @@ type TeamRow = {
   score_token: string;
   team_tally_player_slots: SlotRow[];
 };
-type MatchupRow = { number: number; red_team_id: string; blue_team_id: string };
+type MatchupRow = { number: number; opening_round: 1 | 2; red_team_id: string; blue_team_id: string };
 
 /** One of the Organizer's Team Events, or null when it isn't theirs or doesn't exist. */
 export async function loadTeamEvent(
@@ -149,10 +155,10 @@ export async function loadTeamEvent(
   const { data, error } = await supabase
     .from("team_tally_events")
     .select(
-      `id, name, event_date, status, public_token,
+      `id, name, event_date, status, public_token, flight_rounds,
        team_tally_teams(id, position, nickname, home_court, score_token,
          team_tally_player_slots(position, name)),
-       team_tally_matchups(number, stage, red_team_id, blue_team_id)`,
+       team_tally_matchups(number, stage, opening_round, red_team_id, blue_team_id)`,
     )
     .eq("id", eventId)
     .eq("team_tally_matchups.stage", "opening")
@@ -167,6 +173,14 @@ export async function loadTeamEvent(
 
   const teamRows = [...(data.team_tally_teams as TeamRow[])].sort((a, b) => a.position - b.position);
   const indexOf = new Map(teamRows.map((team, index) => [team.id, index]));
+  const pairsOf = (round: 1 | 2): SetupMatchup[] =>
+    (data.team_tally_matchups as MatchupRow[])
+      .filter((matchup) => matchup.opening_round === round)
+      .sort((a, b) => a.number - b.number)
+      .map((matchup) => ({
+        red: indexOf.get(matchup.red_team_id) ?? -1,
+        blue: indexOf.get(matchup.blue_team_id) ?? -1,
+      }));
   const slot = (team: TeamRow, position: SlotRow["position"]) =>
     team.team_tally_player_slots.find((row) => row.position === position)?.name ?? "";
 
@@ -186,12 +200,9 @@ export async function loadTeamEvent(
       slotC: slot(team, "C"),
       homeCourt: team.home_court,
     })),
-    matchups: [...(data.team_tally_matchups as MatchupRow[])]
-      .sort((a, b) => a.number - b.number)
-      .map((matchup) => ({
-        red: indexOf.get(matchup.red_team_id) ?? -1,
-        blue: indexOf.get(matchup.blue_team_id) ?? -1,
-      })),
+    matchups: pairsOf(1),
+    secondRound: pairsOf(2),
+    flightRounds: data.flight_rounds,
   };
 }
 
@@ -217,5 +228,7 @@ export function briefInputFor(event: LoadedTeamEvent, origin: string): BriefInpu
   return {
     publicLink: `${origin}${publicLinkPath(event.publicToken)}`,
     matchups: event.matchups.map(({ red, blue }) => ({ red: briefTeam(red), blue: briefTeam(blue) })),
+    secondRound: event.secondRound.map(({ red, blue }) => ({ red: briefTeam(red), blue: briefTeam(blue) })),
+    flightRounds: event.flightRounds,
   };
 }

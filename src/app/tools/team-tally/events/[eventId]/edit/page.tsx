@@ -82,6 +82,8 @@ export default async function EditTeamEventPage({ params }: { params: Promise<{ 
               homeCourt: team.homeCourt,
             })),
             matchups: event.matchups,
+            secondRound: event.secondRound,
+            flightRounds: event.flightRounds,
           }}
         />
         <Link href={teamEventPath(event.id)} className="tt-quietlink mt-10 inline-block">
