@@ -5,11 +5,11 @@ import type { TeamWrites } from "@/lib/team-tally/live-seam";
 import { GameCard } from "./game-card";
 
 /**
- * A Matchup's Rounds (three, or one in a one-Round Flight) as score entry. The live Round leads, open, under
- * its LIVE mark; every other Round folds into one line (its two scores and a
- * FINAL stamp once both are in), and opens to its own score boxes. All six
- * Games stay editable until the Matchup is done; then they lock, read-only,
- * until the Organizer reopens it.
+ * A Matchup's Rounds (three, or one in a one-Round Flight) as score entry.
+ * The live Round leads, open, under its LIVE mark; every other Round folds
+ * into one line (its two scores and a FINAL stamp once both are in), and
+ * opens to its own score boxes. Every Game stays editable until the Matchup
+ * is done; then they lock, read-only, until the Organizer reopens it.
  */
 export function MatchupRounds({
   matchup,

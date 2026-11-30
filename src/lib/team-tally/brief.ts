@@ -13,6 +13,8 @@
  * Pure and relative-import-only, so `node --test` loads it directly.
  */
 
+import type { FlightRounds } from "./event-doc.ts";
+
 export type BriefTeam = {
   captain: string;
   slotA: string;
@@ -40,7 +42,7 @@ export type BriefInput = {
    */
   secondRound?: BriefMatchup[];
   /** Rounds in a Flight: three (the default), or one. */
-  flightRounds?: 1 | 3;
+  flightRounds?: FlightRounds;
   publicLink: string;
 };
 
@@ -104,7 +106,7 @@ const FLIGHT_FORMAT = {
 };
 
 const SECOND_ROUND = `🔁 SECOND ROUND
-Same teams, new opponents, on the same courts. Score it from the same link.`;
+New opponents on the same courts. Score it from the same link.`;
 
 const CLOSING = `🔥 LET'S PLAY!
 Come ready to:

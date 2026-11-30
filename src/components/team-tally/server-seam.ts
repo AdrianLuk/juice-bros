@@ -26,6 +26,7 @@ import type {
   TeamWrites,
   WriteResult,
 } from "@/lib/team-tally/live-seam";
+import type { FlightRounds } from "@/lib/team-tally/event-doc";
 import { settleWrite } from "@/lib/team-tally/settle-write";
 import { useLiveEvent } from "./use-live-event";
 
@@ -79,7 +80,7 @@ export function useServerSeam(reader: Exclude<LiveReader, { kind: "public" }>, i
       orderTiedTeams: (teamIds) => thenRefresh(orderTiedTeams(eventId, teamIds)),
       endNight: () => thenRefresh(endNight(eventId)),
       resumeNight: () => thenRefresh(resumeNight(eventId)),
-      setFlightRounds: (rounds: 1 | 3) => thenRefresh(setFlightRounds(eventId, rounds)),
+      setFlightRounds: (rounds: FlightRounds) => thenRefresh(setFlightRounds(eventId, rounds)),
     };
   }, [readerKey, eventId, refresh]);
 

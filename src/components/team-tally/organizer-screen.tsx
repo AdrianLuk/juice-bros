@@ -2,7 +2,15 @@
 
 import { useMemo } from "react";
 
-import { type DocMatchup, flightMatchups, matchupLabel, openingMatchups, scoredRoundsFor, teamName } from "@/lib/team-tally/event-doc";
+import {
+  type DocMatchup,
+  flightMatchups,
+  matchupLabel,
+  openingMatchups,
+  ROUND_NAMES,
+  scoredRoundsFor,
+  teamName,
+} from "@/lib/team-tally/event-doc";
 import type { LiveSeam, OrganizerWrites } from "@/lib/team-tally/live-seam";
 import { isStale } from "@/lib/team-tally/live-sync";
 import { EndNightPanel } from "./end-night-panel";
@@ -89,8 +97,8 @@ export function OrganizerScreen({ live }: { live: LiveSeam<{ by: "organizer" } &
       {flights.length > 0 && <div className="tt-organizer-matchups">{flights.map(matchupSection)}</div>}
       {event.openingRounds === 2 ? (
         ([1, 2] as const).map((round) => (
-          <section key={round} aria-label={round === 1 ? "First round" : "Second round"} className="grid gap-4">
-            <h2 className="tt-sect">{round === 1 ? "First round" : "Second round"}</h2>
+          <section key={round} aria-label={ROUND_NAMES[round]} className="grid gap-4">
+            <h2 className="tt-sect">{ROUND_NAMES[round]}</h2>
             <div className="tt-organizer-matchups">
               {opening.filter((matchup) => matchup.openingRound === round).map(matchupSection)}
             </div>

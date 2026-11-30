@@ -6,6 +6,8 @@
  * problems it returns are shown to the Organizer as they are.
  */
 
+import type { FlightRounds } from "./event-doc.ts";
+
 export type SetupTeam = {
   /**
    * The saved Team's id, when editing. Saving with it keeps the Team's row,
@@ -40,7 +42,7 @@ export type TeamEventSetup = {
    */
   secondRound: SetupMatchup[];
   /** How many Rounds a Flight has: three, or one for a short night. */
-  flightRounds: 1 | 3;
+  flightRounds: FlightRounds;
 };
 
 export type SetupValidation = { ok: true } | { ok: false; problems: string[] };

@@ -8,8 +8,8 @@ import { deleteTeamEventOrganizer, playMatchup, seedTeamEvent } from "../support
  *   - the setup form takes a second round (it starts from a rotation that
  *     repeats no first-round pairing) and a one-Round Flight, and the Brief
  *     prints the second round on the first round's courts;
- *   - on the night a Score Link moves to its Team's round 2 Matchup once its
- *     own round 1 Matchup is done, the Flights wait for both rounds, and a
+ *   - on the night a Score Link moves to its Team's second round Matchup once its
+ *     own first round Matchup is done, the Flights wait for both rounds, and a
  *     one-Round Flight shows one Round.
  *
  * Names are PPA Tour pros: this repo is public.
@@ -95,7 +95,7 @@ test("an Organizer sets up two opening rounds and one-Round Flights, and the Bri
   await expect(brief).toContainText("a single round decides each flight");
 });
 
-test("a Score Link moves to round 2 once its round 1 is done, and the one-Round Flights wait for both rounds", async ({ browser }) => {
+test("a Score Link moves to second round once its first round is done, and the one-Round Flights wait for both rounds", async ({ browser }) => {
   const night = await seedTeamEvent("Two Rounds Night", undefined, {
     secondRound: [
       { red: 0, blue: 2 },
@@ -108,7 +108,7 @@ test("a Score Link moves to round 2 once its round 1 is done, and the one-Round 
 
     const ben = await (await browser.newContext()).newPage();
     await ben.goto(`/tools/team-tally/score/${night.scoreTokens[0]}`);
-    // Ben's round 1 is done, so his Score Link is on Match 3 against Kitchen Kings, on Match 1's courts.
+    // Ben's first round is done, so his Score Link is on Match 3 against Kitchen Kings, on Match 1's courts.
     const live = ben.getByRole("region", { name: "Round 1, live" });
     await expect(live).toBeVisible();
     await expect(ben.getByRole("table", { name: "Match 3 · Courts 16 & 19" })).toBeVisible();
@@ -116,7 +116,7 @@ test("a Score Link moves to round 2 once its round 1 is done, and the one-Round 
 
     await playMatchup(night, { opening: 2 }, RED_WINS, { done: true });
     await playMatchup(night, { opening: 3 }, RED_WINS, { done: true });
-    // Three of four done: the Flights wait for the last round 2 Matchup.
+    // Three of four done: the Flights wait for the last second round Matchup.
     await ben.reload();
     await expect(ben.getByRole("region", { name: "Your Flight" })).toHaveCount(0);
 

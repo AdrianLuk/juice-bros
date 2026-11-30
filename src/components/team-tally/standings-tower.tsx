@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { liveRound, openingMatchups, type Round, type TeamEventDoc } from "@/lib/team-tally/event-doc";
+import { isScored, liveRound, openingMatchups, type Round, type TeamEventDoc } from "@/lib/team-tally/event-doc";
 import { tieRuleLabel } from "@/lib/team-tally/seeding";
 import { computeStandings, type StandingRow } from "@/lib/team-tally/standings";
 import { TimingTower } from "./timing-tower";
@@ -31,6 +31,8 @@ function useMoves(rows: StandingRow[]): Map<string, number> {
 /** The Round still being played somewhere in the opening round, for the tower's yellow column. */
 export function openingLiveRound(event: TeamEventDoc): Round | undefined {
   const rounds = openingMatchups(event)
+    // A second-round Matchup counts once it has a score, or it would hold the column on Round 1.
+    .filter((matchup) => matchup.openingRound !== 2 || matchup.games.some(isScored))
     .map((matchup) => liveRound(matchup))
     .filter((round): round is Round => round !== undefined);
   return rounds.length > 0 ? (Math.min(...rounds) as Round) : undefined;

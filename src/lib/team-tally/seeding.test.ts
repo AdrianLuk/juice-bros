@@ -211,8 +211,8 @@ test("each rule reads as the standings say it", () => {
 });
 
 test("over two opening rounds, a tie between Teams that met goes to the winner of the Matchup they played", () => {
-  // Round 1: ben v fed, hay v chr. Round 2: ben v hay, fed v chr. Ben and Hayden
-  // finish level on Team score and differential; Hayden won the round 2 Matchup
+  // First round: ben v fed, hay v chr. Second round: ben v hay, fed v chr. Ben and Hayden
+  // finish level on Team score and differential; Hayden won the second round Matchup
   // between them, so Hayden goes ahead despite fewer Games won.
   const two = (teamId: string, setupIndex: number, played: [string, boolean][], score: number, diff: number, games: number): SeedEntry => ({
     teamId,

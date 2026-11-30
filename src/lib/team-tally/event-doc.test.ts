@@ -55,7 +55,7 @@ test("the setup is set once the Flights are placed, scored or not", () => {
   assert.equal(setupIsSet(night("finished", false)), true);
 });
 
-test("a Team's current Matchup moves to round 2 once its own round 1 Matchup is done", () => {
+test("a Team's current Matchup moves to second round once its own first round Matchup is done", () => {
   const round1 = { ...matchup(true), id: "r1", number: 1, openingRound: 1 as const };
   const round2 = { ...matchup(false), id: "r2", number: 3, openingRound: 2 as const };
   assert.equal(currentMatchup({ matchups: [round2, round1] }, "ben")?.id, "r1");

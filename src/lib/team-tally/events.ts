@@ -10,6 +10,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { BriefInput, BriefTeam } from "./brief.ts";
+import type { FlightRounds } from "./event-doc.ts";
 import { publicLinkPath, scoreLinkPath } from "./routes.ts";
 import type { SetupMatchup, SetupTeam, TeamEventSetup } from "./setup.ts";
 
@@ -46,7 +47,7 @@ export type LoadedTeamEvent = {
   /** Second-round Matchups in MATCH order; empty for a one-round night. */
   secondRound: SetupMatchup[];
   /** Rounds in a Flight: 3, or 1. */
-  flightRounds: 1 | 3;
+  flightRounds: FlightRounds;
 };
 
 /**

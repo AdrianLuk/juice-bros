@@ -10,6 +10,11 @@
  */
 
 export type Round = 1 | 2 | 3;
+/** Rounds in a Flight Matchup: three, or one for a short night. */
+export type FlightRounds = 1 | 3;
+
+/** What screens call each Opening round on a two-round night. */
+export const ROUND_NAMES = { 1: "First round", 2: "Second round" } as const;
 export type GameKind = "captains" | "teammates";
 export type Side = "red" | "blue";
 
@@ -29,7 +34,7 @@ export type DocMatchup = {
   stage: "opening" | "flight";
   /**
    * Which opening round an opening Matchup belongs to; null for a Flight. A
-   * night with two opening rounds numbers round 2's Matchups on from round
+   * night with two opening rounds numbers second round's Matchups on from round
    * 1's (Match 3 and 4 after Match 1 and 2), so `number` stays unique.
    */
   openingRound: 1 | 2 | null;
@@ -74,7 +79,7 @@ export type TeamEventDoc = {
   /** How many opening Matchups each Team plays before Seeding. */
   openingRounds: 1 | 2;
   /** How many Rounds a Flight Matchup has. */
-  flightRounds: 1 | 3;
+  flightRounds: FlightRounds;
 };
 
 /** The opening Matchups, in MATCH order. */
@@ -153,7 +158,7 @@ export function sideOf(matchup: Pick<DocMatchup, "redTeamId" | "blueTeamId">, te
 /**
  * A Team's current Matchup: its Flight once it has one, else its first opening
  * Matchup not yet done, else its last. On a two-round night a Team moves to its
- * round 2 Matchup as soon as its own round 1 Matchup is done.
+ * second round Matchup as soon as its own first round Matchup is done.
  * `team_tally_current_matchup` in the database picks the same one.
  */
 export function currentMatchup<M extends Pick<DocMatchup, "stage" | "number" | "doneAt" | "redTeamId" | "blueTeamId">>(

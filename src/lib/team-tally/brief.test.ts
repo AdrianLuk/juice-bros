@@ -144,7 +144,7 @@ test("a two-round night's Brief lists the second round on the first round's cour
 
   const section = [
     "🔁 SECOND ROUND",
-    "Same teams, new opponents, on the same courts. Score it from the same link.",
+    "New opponents on the same courts. Score it from the same link.",
     "",
     "🏓 MATCH 3 — Courts 16 & 19",
     "🔴 Team Ben Johns — “Golden Set”",

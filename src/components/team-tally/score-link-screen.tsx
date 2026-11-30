@@ -179,10 +179,11 @@ export function ScoreLinkScreen({ live, myTeamId }: { live: LiveSeam; myTeamId: 
                 {otherOpenings.map((opening) => (
                   <div key={opening.id} className="grid gap-2">
                     <MatchupBug matchup={opening} teams={teams} />
-                    {opening.doneAt === null && (
+                    {/* Once the Flights are placed, an opening Matchup left open can still be finished here. */}
+                    {myFlight && opening.doneAt === null && (
                       <details className="tt-round">
                         <summary className="tt-round-summary">
-                          <b>{myFlight ? "Finish" : "Scores for"} Match {opening.number}</b>
+                          <b>{otherOpenings.length > 1 ? `Finish Match ${opening.number}` : "Finish the opening Matchup"}</b>
                         </summary>
                         <div className="tt-round-body">
                           <MatchupRounds matchup={opening} teams={teams} writes={writes} />

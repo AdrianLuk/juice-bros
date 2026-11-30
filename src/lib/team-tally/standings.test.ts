@@ -263,7 +263,7 @@ test("over two opening rounds, a Team's row adds up both of its Matchups", () =>
   assert.equal(ben.pointDiff, 60 - 49 + (9 - 11));
   assert.equal(ben.gamesWon, 4);
   assert.deepEqual(ben.rounds, [22 + 9, 18, 20]);
-  // Ben plays blue in round 2, his current Matchup.
+  // Ben plays blue in second round, his current Matchup.
   assert.equal(ben.side, "blue");
   assert.deepEqual(
     computeStandings(event).map((row) => row.teamId),

@@ -6,9 +6,9 @@
 --
 --   team_tally_matchups.opening_round   1 or 2 for an opening Matchup, null for
 --                                       a Flight. Round 2 is numbered on from
---                                       round 1 (Match 3 and 4 after 1 and 2),
+--                                       first round (Match 3 and 4 after 1 and 2),
 --                                       so (event, stage, number) stays unique,
---                                       and plays on round 1 Match k's courts
+--                                       and plays on first round Match k's courts
 --   team_tally_matchups.number          1 to 52 (was 26): two rounds of 26
 --   team_tally_events.flight_rounds     3 or 1 Rounds in a Flight
 --
@@ -18,10 +18,10 @@
 --   team_tally_done_problem             every Game the Matchup has, not six
 --   team_tally_seed_keys                a Team's counts over every opening
 --                                       Matchup it played
---   team_tally_seed_flights             round 1's court pairs, flight_rounds Rounds
+--   team_tally_seed_flights             first round's court pairs, flight_rounds Rounds
 --   team_tally_current_matchup          a Team's current Matchup (internal)
 --   team_tally_write_slots,             pin to the current Matchup, which moves
---   team_tally_player_slots_done_lock   to round 2 once round 1 is done
+--   team_tally_player_slots_done_lock   to second round once first round is done
 --   team_tally_organizer_set_flight_rounds  the Flight length, on the night,
 --                                       until a Flight has a score
 --
@@ -44,7 +44,7 @@ alter table public.team_tally_matchups
   add constraint team_tally_matchups_number_check check (number between 1 and 52);
 
 comment on column public.team_tally_matchups.opening_round is
-  'Which opening round an opening Matchup is in (1 or 2); null for a Flight. Round 2 is numbered on from round 1 and plays on round 1 Match k''s court pair (issue #747).';
+  'Which opening round an opening Matchup is in (1 or 2); null for a Flight. The second round is numbered on from the first and plays on first round Match k''s court pair (issue #747).';
 
 alter table public.team_tally_events
   add column flight_rounds smallint not null default 3 check (flight_rounds in (1, 3));
@@ -208,8 +208,8 @@ begin
   delete from public.team_tally_teams
   where event_id = v_event_id and not (id = any (v_team_ids));
 
-  -- Both opening rounds, in MATCH order: round 1 on its two home courts, then
-  -- round 2's Match k on round 1 Match k's court pair, numbered on from it.
+  -- Both opening rounds, in MATCH order: first round on its two home courts, then
+  -- the second round's Match k on the first round's Match k court pair, numbered on from it.
   for i in 0 .. v_matchup_count + v_second_count - 1 loop
     if i < v_matchup_count then
       v_matchup := p_matchups -> i;
@@ -493,7 +493,7 @@ $$;
 
 /**
  * Places the Flights: seeds 1 and 2 are Flight A on Match 1's court pair, 3
- * and 4 Flight B on Match 2's, and so on (round 1's Matches: round 2 plays on
+ * and 4 Flight B on Match 2's, and so on (the first round's Matches: the second round plays on
  * the same courts), the higher seed red, each with the night's Flight length.
  * Internal: the caller holds the Team Event's row lock and has checked it is
  * still in its opening round.

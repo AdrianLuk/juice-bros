@@ -14,7 +14,7 @@
  * only, so nothing here reaches a database.
  */
 
-import type { TeamEventDoc } from "./event-doc.ts";
+import type { FlightRounds, TeamEventDoc } from "./event-doc.ts";
 import type { Freshness } from "./live-sync.ts";
 import type { Roster } from "./roster.ts";
 
@@ -56,7 +56,7 @@ export type OrganizerWrites = TeamWrites & {
    * The Flight length, one Round or three (issue #747), until a Flight has a
    * score. Optional like End the night: the demo night doesn't offer it.
    */
-  setFlightRounds?(rounds: 1 | 3): Promise<WriteResult>;
+  setFlightRounds?(rounds: FlightRounds): Promise<WriteResult>;
 };
 
 /** Who is writing decides what a screen offers: only the Organizer reopens. */

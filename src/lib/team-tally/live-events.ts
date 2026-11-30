@@ -12,7 +12,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { TeamEventDoc } from "./event-doc.ts";
+import type { FlightRounds, TeamEventDoc } from "./event-doc.ts";
 import type { WriteResult } from "./live-seam.ts";
 import type { Roster } from "./roster.ts";
 
@@ -245,7 +245,7 @@ export async function swapFlightCourtsAsOrganizer(
 export async function setFlightRoundsAsOrganizer(
   supabase: SupabaseClient,
   eventId: string,
-  rounds: 1 | 3,
+  rounds: FlightRounds,
 ): Promise<WriteResult> {
   return call(
     supabase,

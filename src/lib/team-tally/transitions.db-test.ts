@@ -193,7 +193,7 @@ const TWO_ROUNDS: TeamEventSetup = {
   flightRounds: 1,
 };
 
-test("two opening rounds: round 2 on round 1's courts, seeded on the total, one-Round Flights, the same in both", async () => {
+test("two opening rounds: the second round on the first round's courts, seeded on the total, one-Round Flights, the same in both", async () => {
   const organizer = await createTestUser("Team Tally Two Rounds");
   users.push(organizer);
 
@@ -237,7 +237,7 @@ test("two opening rounds: round 2 on round 1's courts, seeded on the total, one-
     local = doneLocally(local, matchup.id, matchup.redTeamId);
     assert.equal(local.status, (await read()).status, `after Match ${matchup.number} is done`);
     if (matchup.number === 1) {
-      // Ben's round 1 is done, but his roster stays open for his round 2 Matchup: a sub can come in.
+      // Ben's first round is done, but his roster stays open for his second round Matchup: a sub can come in.
       const ben = TWO_ROUNDS.teams[0];
       const swapped = { slotA: ben.slotA, slotB: ben.slotB, slotC: "Jack Sock" };
       assert.deepEqual(await setSlotsByLink(anonClient(), tokens[0], swapped), { ok: true });
