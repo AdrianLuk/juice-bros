@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { verifyOrganizer } from "../dal.ts";
 import { DDD_ROOT } from "../routes.ts";
-import { addPlayer, movePlayer, removePlayer, renameTeam, replaceRoster, updatePlayer } from "../roster-db.ts";
+import { addPlayer, movePlayer, removePlayer, renameTeam, replaceRoster, setCaptain, updatePlayer } from "../roster-db.ts";
 import { canSave, parseRoster, readPlayer, readTeamName, type PlayerFields } from "../roster.ts";
 import { createClient } from "../supabase/server.ts";
 
@@ -74,6 +74,16 @@ export async function renameTeamAction(teamId: string, _prev: RosterState, formD
   if ("problem" in read) return { problem: read.problem };
   const renamed = await renameTeam(await createClient(), String(teamId), read.name);
   if (!renamed.ok) return { problem: renamed.problem };
+  refresh();
+  return { saved: true };
+}
+
+/** Sets the Team's Captain from the picker; an empty choice clears it. */
+export async function setCaptainAction(teamId: string, _prev: RosterState, formData: FormData): Promise<RosterState> {
+  await verifyOrganizer();
+  const playerId = String(formData.get("captainId") ?? "");
+  const saved = await setCaptain(await createClient(), String(teamId), playerId === "" ? null : playerId);
+  if (!saved.ok) return { problem: saved.problem };
   refresh();
   return { saved: true };
 }

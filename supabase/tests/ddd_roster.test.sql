@@ -5,13 +5,15 @@
 --     order, blank ratings kept blank; a second paste replaces the first;
 --   * anything but 4 Teams is refused and leaves the old roster alone;
 --   * out-of-range ratings are refused by the table;
---   * a link holder sees the Teams with their players, and no more.
+--   * a link holder sees the Teams with their players, and no more;
+--   * the paste sets each Team's Captain (#737), the link carries it, and
+--     removing the Captain clears it.
 
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(9);
+select plan(12);
 
 insert into auth.users (id, instance_id, aud, role, email) values
   ('71271271-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ddd-roster-organizer@example.com'),
@@ -30,7 +32,8 @@ select jsonb_agg(
     'players', jsonb_build_array(
       jsonb_build_object('name', t, 'gender', 'M', 'dupr', 4.258, 'duar', null, 'dusr', null),
       jsonb_build_object('name', t || ' partner', 'gender', 'F', 'dupr', 3.5, 'duar', 3.5, 'dusr', 3.0)
-    )
+    ),
+    'captain', 1
   ) order by t
 )
 from unnest(array['Ann', 'Bo', 'Cy', 'Di']) as t;
@@ -64,6 +67,11 @@ select is(
   '4.258/blank',
   'a blank rating stays blank'
 );
+select is(
+  (select p.name from public.ddd_teams t join public.ddd_players p on p.id = t.captain_id where t.name = 'Ann'),
+  'Ann partner',
+  'the paste sets each Team''s Captain'
+);
 select throws_ok(
   $$select public.ddd_replace_roster('71271271-1111-0000-0000-000000000001', '[]'::jsonb)$$,
   '22023',
@@ -86,6 +94,12 @@ select lives_ok(
   $$select public.ddd_replace_roster('71271271-1111-0000-0000-000000000001', (select jsonb_agg(t order by t ->> 'name' desc) from jsonb_array_elements((select teams from ddd_roster_four)) t))$$,
   'pasting again replaces the roster'
 );
+delete from public.ddd_players where name = 'Bo partner';
+select is(
+  (select captain_id from public.ddd_teams where name = 'Bo'),
+  null,
+  'removing the Captain leaves the Team with none'
+);
 
 -- ---- anon, holding a link ----------------------------------------------------
 reset role;
@@ -98,6 +112,15 @@ select is(
     || ' ' || jsonb_array_length(public.ddd_link_event((select public_token from ddd_roster_token)) -> 'teams' -> 0 -> 'players'),
   'Di 2',
   'a link shows the Teams in order, each with its players'
+);
+select is(
+  (
+    select p ->> 'name'
+    from jsonb_array_elements(public.ddd_link_event((select public_token from ddd_roster_token)) -> 'teams' -> 0 -> 'players') p
+    where p ->> 'id' = public.ddd_link_event((select public_token from ddd_roster_token)) -> 'teams' -> 0 ->> 'captainId'
+  ),
+  'Di partner',
+  'a link carries each Team''s Captain'
 );
 
 select * from finish();

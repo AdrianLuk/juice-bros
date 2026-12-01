@@ -12,6 +12,7 @@ type TeamRow = {
   id: string;
   name: string;
   position: number;
+  captain_id: string | null;
   ddd_players: {
     id: string;
     name: string;
@@ -28,13 +29,14 @@ type TeamRow = {
 export async function getRoster(supabase: SupabaseClient, eventId: string): Promise<StoredTeam[]> {
   const { data, error } = await supabase
     .from("ddd_teams")
-    .select("id, name, position, ddd_players (id, name, gender, position, dupr, duar, dusr, rotation)")
+    .select("id, name, position, captain_id, ddd_players!ddd_players_team_id_fkey (id, name, gender, position, dupr, duar, dusr, rotation)")
     .eq("event_id", eventId)
     .order("position");
   if (error) throw new Error(`Reading the roster failed: ${error.message}`);
   return ((data ?? []) as TeamRow[]).map((team) => ({
     id: team.id,
     name: team.name,
+    captainId: team.captain_id,
     players: [...team.ddd_players]
       .sort((a, b) => a.position - b.position)
       .map(({ id, name, gender, dupr, duar, dusr, rotation }) => ({ id, name, gender, dupr, duar, dusr, rotation })),
@@ -93,6 +95,18 @@ export async function renameTeam(supabase: SupabaseClient, teamId: string, name:
   const { error } = await supabase.from("ddd_teams").update({ name }).eq("id", teamId);
   if (error?.code === "23505") return { ok: false, problem: "Another Team already has that name." };
   if (error) throw new Error(`Renaming a Team failed: ${error.message}`);
+  return { ok: true };
+}
+
+/** Makes `playerId` the Team's Captain, or clears it with null. The player must be on that Team. */
+export async function setCaptain(supabase: SupabaseClient, teamId: string, playerId: string | null): Promise<RosterSaved> {
+  if (playerId !== null) {
+    const { data, error } = await supabase.from("ddd_players").select("id").eq("id", playerId).eq("team_id", teamId);
+    if (error) throw new Error(`Reading a Team failed: ${error.message}`);
+    if ((data ?? []).length === 0) return { ok: false, problem: "That player isn't on this Team any more. Reload the page." };
+  }
+  const { error } = await supabase.from("ddd_teams").update({ captain_id: playerId }).eq("id", teamId);
+  if (error) throw new Error(`Saving the Captain failed: ${error.message}`);
   return { ok: true };
 }
 

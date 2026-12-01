@@ -26,7 +26,7 @@ export async function saveLineup(supabase: SupabaseClient, teamId: string, lineu
 
 /** A Team's players, or null when the Team is not there. */
 export async function getTeamPlayers(supabase: SupabaseClient, teamId: string) {
-  const { data, error } = await supabase.from("ddd_teams").select("ddd_players (id, name, gender)").eq("id", teamId).maybeSingle();
+  const { data, error } = await supabase.from("ddd_teams").select("ddd_players!ddd_players_team_id_fkey (id, name, gender)").eq("id", teamId).maybeSingle();
   // 22P02: not a uuid, so not a Team.
   if (error?.code === "22P02") return null;
   if (error) throw new Error(`Reading a Team failed: ${error.message}`);

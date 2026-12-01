@@ -156,7 +156,7 @@ export async function linkPaths(organizer: DddAccount, eventId: string): Promise
 export async function seedLineups(organizer: DddAccount, eventId: string): Promise<void> {
   const teams = (await asOrganizer(
     organizer,
-    `ddd_teams?event_id=eq.${eventId}&select=id,ddd_players(id,gender,position)&order=position`,
+    `ddd_teams?event_id=eq.${eventId}&select=id,ddd_players!ddd_players_team_id_fkey(id,gender,position)&order=position`,
     { method: "GET" },
     "reading the Teams",
   )) as { id: string; ddd_players: { id: string; gender: "M" | "F"; position: number }[] }[];

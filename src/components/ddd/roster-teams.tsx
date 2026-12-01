@@ -27,7 +27,7 @@ function TeamLineup({ team }: { team: Team }) {
 /**
  * The 4 Teams with their players, Ratings, Average Rating and Lineup: what
  * the Public Link and Score Link show (issues #712, #713). Read only. The
- * Captain is the player named like the Team.
+ * Captain is the one the Team stores (#737).
  */
 export function RosterTeams({ teams }: { teams: Team[] }) {
   if (teams.length === 0) return null;

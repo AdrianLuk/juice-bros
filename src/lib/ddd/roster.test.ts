@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { averageRating, canSave, captainOf, formatAverage, parseRoster, readPlayer, readRating, readTeamName } from "./roster.ts";
+import {
+  averageRating,
+  canSave,
+  captainOf,
+  formatAverage,
+  parseRoster,
+  readPlayer,
+  readRating,
+  readTeamName,
+  type RosterTeam,
+} from "./roster.ts";
 import { SHEET_CAPTAINS, SHEET_PASTE } from "./roster-sheet.ts";
 
 describe("the real sheet", () => {
@@ -16,7 +26,10 @@ describe("the real sheet", () => {
   });
 
   it("finds each Captain by the Team's name", () => {
-    assert.deepEqual(parsed.teams.map((team) => captainOf(team)?.name), SHEET_CAPTAINS);
+    assert.deepEqual(
+      parsed.teams.map((team) => team.players[team.captain!].name),
+      SHEET_CAPTAINS,
+    );
   });
 
   it("keeps Ed Ju's blank DUAR and DUSR and averages only what is filled in", () => {
@@ -106,20 +119,35 @@ describe("flags", () => {
     assert.ok(canSave(parsed));
   });
 
-  it("finds a Captain marked (C) when the Team has its own name", () => {
-    const named = ["Critical Dink Unit", "B", "C", "D"].map((team) => row(team === "B" ? "Bea (C)" : "Al (c)", team));
+  const captainName = (team: RosterTeam) => (team.captain === null ? undefined : team.players[team.captain].name);
+
+  it("sets the Captain marked (C) and strips the mark from the name", () => {
+    const named = ["Critical Dink Unit", "B", "C", "D"].map((team) => row(team === "B" ? "Bea (C)" : "Al  (c) ", team));
     const parsed = parseRoster(named.join("\n"));
     assert.deepEqual(parsed.teamProblems, []);
-    assert.deepEqual(parsed.teams.map((team) => captainOf(team)?.name), ["Al (c)", "Bea (C)", "Al (c)", "Al (c)"]);
+    assert.deepEqual(parsed.teams.map(captainName), ["Al", "Bea", "Al", "Al"]);
   });
 
-  it("prefers the (C) mark over a name that matches the Team", () => {
-    const team = { name: "A", players: [{ name: "A" }, { name: "Bea (C)" }] };
-    assert.equal(captainOf(team)?.name, "Bea (C)");
+  it("prefers the (C) mark over a name that matches the Team, and takes the first mark", () => {
+    const parsed = parseRoster([row("A", "A"), row("Bea (C)", "A"), row("Cy (C)", "A")].join("\n"));
+    assert.equal(parsed.teams[0].captain, 1);
+    assert.deepEqual(parsed.teams[0].players.map((player) => player.name), ["A", "Bea", "Cy"]);
   });
 
   it("does not read a bracketed nickname as a Captain mark", () => {
-    assert.equal(captainOf({ name: "T", players: [{ name: "Wildcard (Kevin Ah-Chuen)" }, { name: "Cam (Cee)" }] }), undefined);
+    const parsed = parseRoster([row("Wildcard (Kevin Ah-Chuen)", "T"), row("Cam (Cee)", "T")].join("\n"));
+    assert.equal(parsed.teams[0].captain, null);
+  });
+
+  it("refuses a name that is only the mark", () => {
+    assert.match(parseRoster(row("(C)", "A")).rowProblems[0].message, /no player name/);
+  });
+
+  it("reads a stored Team's Captain by id, and none once they left the Team", () => {
+    const players = [{ id: "p1" }, { id: "p2" }];
+    assert.equal(captainOf({ captainId: "p2", players })?.id, "p2");
+    assert.equal(captainOf({ captainId: "p9", players }), undefined);
+    assert.equal(captainOf({ captainId: null, players }), undefined);
   });
 
   it("reads a Team rename: trimmed, not blank, 60 characters at most", () => {

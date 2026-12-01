@@ -33,8 +33,10 @@ venue (where everyone eats and drinks after). Several happen a year.
 One of the four drafted sides at a DDD (always four, for now), about six players, led by a Captain.
 
 **Captain**:
-The player who leads a Team and submits its Lineup. Marked by "(C)" after their name in the
-roster; failing that, the player whose name matches the Team name.
+The player who leads a Team and submits its Lineup. Each Team stores its Captain, picked by
+an Organizer in the roster editor. A paste sets it from "(C)" after a player's name (the
+mark is stripped, never stored) or, failing that, the player whose name matches the Team
+name. A Team with no Captain is flagged, not refused.
 
 **Ratings**:
 Each player's three numbers: DUPR (real pickleball, 3 decimals), DUAR (alcohol) and DUSR
