@@ -18,9 +18,11 @@ export type RosterPlayer = {
 /** A saved player and Team: the same, with ids. */
 /** `rotation` is an Organizer's Rotation order (#715), null until one is set. */
 export type StoredPlayer = RosterPlayer & { id: string; rotation: number | null };
-export type StoredTeam = { id: string; name: string; players: StoredPlayer[] };
+/** `captainId` is null until an Organizer picks one (#737). */
+export type StoredTeam = { id: string; name: string; captainId: string | null; players: StoredPlayer[] };
 
-export type RosterTeam ={ name: string; players: RosterPlayer[] };
+/** `captain` is the index of the Captain in `players`, or null when the paste marked none. */
+export type RosterTeam = { name: string; players: RosterPlayer[]; captain: number | null };
 
 export type RosterProblem = { line: number | null; message: string };
 
@@ -79,18 +81,22 @@ export function formatRating(value: number | null, kind: RatingKind): string {
   return value === null ? NO_AVERAGE : value.toFixed(RATINGS[kind].decimals);
 }
 
-const CAPTAIN_MARK = /\(c\)\s*$/i;
+const CAPTAIN_MARK = /\s*\(c\)\s*$/i;
 
 /**
- * The Captain is the player marked "(C)" after their name, else the player whose name matches the Team name.
- * shortcut: the Captain lives in the name until a real Captain field is built.
+ * A Team's Captain, or undefined when none is picked. A Captain moved to
+ * another Team is no longer in this one's players, so reads as none here.
  */
-export function captainOf<P extends { name: string }>(team: { name: string; players: P[] }): P | undefined {
-  const want = team.name.trim().toLowerCase();
-  return (
-    team.players.find((player) => CAPTAIN_MARK.test(player.name)) ??
-    team.players.find((player) => player.name.trim().toLowerCase() === want)
-  );
+export function captainOf<P extends { id: string }>(team: { captainId: string | null; players: P[] }): P | undefined {
+  return team.players.find((player) => player.id === team.captainId);
+}
+
+/** The pasted Captain: the first player marked "(C)", else the player named like the Team. */
+function pastedCaptain(team: RosterTeam, marked: number | null): number | null {
+  if (marked !== null) return marked;
+  const want = team.name.toLowerCase();
+  const named = team.players.findIndex((player) => player.name.toLowerCase() === want);
+  return named === -1 ? null : named;
 }
 
 function isHeader(cells: string[]): boolean {
@@ -107,6 +113,7 @@ export function parseRoster(text: string): ParsedRoster {
   const teams: RosterTeam[] = [];
   const rowProblems: RosterProblem[] = [];
   const teamProblems: RosterProblem[] = [];
+  const marked = new Map<RosterTeam, number>();
 
   text.split(/\r?\n/).forEach((raw, index) => {
     if (raw.trim() === "") return;
@@ -117,7 +124,8 @@ export function parseRoster(text: string): ParsedRoster {
       rowProblems.push({ line, message: `Row ${line} has ${cells.length} columns, not 7. Copy the rows from the sheet again.` });
       return;
     }
-    const name = cells[0].trim();
+    const isCaptain = CAPTAIN_MARK.test(cells[0]);
+    const name = cells[0].replace(CAPTAIN_MARK, "").trim();
     const gender = cells[1].trim().toUpperCase();
     const teamName = cells[6].trim();
     const problems: string[] = [];
@@ -135,11 +143,13 @@ export function parseRoster(text: string): ParsedRoster {
     const [dupr, duar, dusr] = ratings.map((rating) => ("value" in rating ? rating.value : null));
     let team = teams.find((each) => each.name.toLowerCase() === teamName.toLowerCase());
     if (!team) {
-      team = { name: teamName, players: [] };
+      team = { name: teamName, players: [], captain: null };
       teams.push(team);
     }
+    if (isCaptain && !marked.has(team)) marked.set(team, team.players.length);
     team.players.push({ name, gender: gender as Gender, dupr, duar, dusr });
   });
+  for (const team of teams) team.captain = pastedCaptain(team, marked.get(team) ?? null);
 
   if (teams.length !== TEAM_COUNT) {
     teamProblems.push({
@@ -151,8 +161,11 @@ export function parseRoster(text: string): ParsedRoster {
     if (team.players.length > MAX_PLAYERS_PER_TEAM) {
       teamProblems.push({ line: null, message: `${team.name} has more than ${MAX_PLAYERS_PER_TEAM} players.` });
     }
-    if (!captainOf(team)) {
-      teamProblems.push({ line: null, message: `${team.name} has no Captain: mark one with (C) after their name.` });
+    if (team.captain === null) {
+      teamProblems.push({
+        line: null,
+        message: `${team.name} has no Captain: mark one with (C) after their name, or pick one once the roster is saved.`,
+      });
     }
   }
   return { teams, rowProblems, teamProblems };
@@ -161,16 +174,21 @@ export function parseRoster(text: string): ParsedRoster {
 /** One player's fields as an edit form sends them. */
 export type PlayerFields = { name: string; gender: string; dupr: string; duar: string; dusr: string };
 
-/** A player from an edit or add form, or what stops it saving, in the Organizer's words. */
-export function readPlayer(fields: PlayerFields): { player: RosterPlayer } | { problem: string } {
-  const name = fields.name.trim();
+/**
+ * A player from an edit or add form, or what stops it saving, in the
+ * Organizer's words. "(C)" after the name makes them Captain, as in a paste,
+ * and is stripped.
+ */
+export function readPlayer(fields: PlayerFields): { player: RosterPlayer; captain: boolean } | { problem: string } {
+  const captain = CAPTAIN_MARK.test(fields.name);
+  const name = fields.name.replace(CAPTAIN_MARK, "").trim();
   if (name === "") return { problem: "Give the player a name." };
   if (name.length > MAX_PLAYER_NAME) return { problem: `Keep the name to ${MAX_PLAYER_NAME} characters.` };
   if (fields.gender !== "M" && fields.gender !== "F") return { problem: "Pick M or F." };
   const ratings = (["dupr", "duar", "dusr"] as const).map((kind) => readRating(fields[kind], kind));
   for (const rating of ratings) if ("problem" in rating) return { problem: `${rating.problem}.` };
   const [dupr, duar, dusr] = ratings.map((rating) => ("value" in rating ? rating.value : null));
-  return { player: { name, gender: fields.gender, dupr, duar, dusr } };
+  return { player: { name, gender: fields.gender, dupr, duar, dusr }, captain };
 }
 
 /** A Team's new name from the rename form, or what stops it saving. */

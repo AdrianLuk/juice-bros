@@ -7,6 +7,7 @@ import {
   removePlayerAction,
   renameTeamAction,
   savePlayerAction,
+  setCaptainAction,
   type RosterState,
 } from "@/lib/ddd/actions/roster";
 import { MAX_TEAM_NAME, captainOf, formatAverage, type StoredPlayer, type StoredTeam } from "@/lib/ddd/roster";
@@ -25,7 +26,10 @@ export function RosterEditor({ teams }: { teams: StoredTeam[] }) {
               {team.name}
             </h2>
             <RenameTeam team={team} />
-            {captain ? null : <p className="ddd-problem">No Captain: add (C) after a player&apos;s name.</p>}
+            <PickCaptain team={team} />
+            {captain ? null : (
+              <p className="ddd-problem">No Captain: pick one above, or add (C) after a player&apos;s name.</p>
+            )}
             <ul className="ddd-players">
               {team.players.map((player) => (
                 <li key={`${player.id}-${player.name}-${player.gender}-${player.dupr}-${player.duar}-${player.dusr}-${team.id}`}>
@@ -158,6 +162,42 @@ function RenameTeam({ team }: { team: StoredTeam }) {
         </div>
       </form>
     </details>
+  );
+}
+
+function PickCaptain({ team }: { team: StoredTeam }) {
+  const [state, formAction, saving] = useActionState<RosterState, FormData>(setCaptainAction.bind(null, team.id), {});
+  const current = captainOf(team)?.id ?? "";
+  return (
+    // Keyed on the Captain and the players so a save or a roster change refills the choice.
+    <form
+      key={`${current}-${team.players.map((player) => player.id).join()}`}
+      action={formAction}
+      className="ddd-player"
+      aria-label={`Captain of ${team.name}`}
+    >
+      <div className="ddd-field ddd-field-wide">
+        <label>
+          Captain
+          <select name="captainId" defaultValue={current}>
+            <option value="">No Captain</option>
+            {team.players.map((player) => (
+              <option key={player.id} value={player.id}>
+                {player.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="ddd-actions">
+        <button type="submit" className="ddd-btn" disabled={saving}>
+          {saving ? "Saving…" : "Save Captain"}
+        </button>
+        <p role="alert" className="ddd-problem empty:hidden">
+          {state.problem}
+        </p>
+      </div>
+    </form>
   );
 }
 

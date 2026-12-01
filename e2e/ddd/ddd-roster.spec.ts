@@ -13,6 +13,7 @@ import { signIn } from "../support/sign-in.ts";
  *   - saving puts the roster on the Organizer's page and on the Public Link;
  *   - an Organizer edits, adds, moves and removes players, and the Public
  *     Link follows;
+ *   - an Organizer picks or clears a Team's Captain (#737);
  *   - pasting again asks before it replaces the roster.
  */
 
@@ -136,6 +137,40 @@ test("an Organizer renames a Team, and a name another Team has is refused", asyn
   const publicUrl = await page.getByRole("link", { name: /\/tools\/ddd\/live\// }).textContent();
   await page.goto(publicUrl!);
   await expect(page.getByRole("heading", { level: 2, name: "Critical Dink Unit", exact: true })).toBeVisible();
+});
+
+test("an Organizer picks a Captain, and the Public Link follows", async () => {
+  await page.goto(`/tools/ddd/events/${eventId}/roster`);
+  const pick = () => page.getByRole("form", { name: "Captain of Ben Johns" });
+  const save = async (label: string) => {
+    await pick().getByLabel("Captain").selectOption({ label });
+    await pick().getByRole("button", { name: "Save Captain" }).click();
+  };
+
+  await save("No Captain");
+  await expect(page.getByRole("region", { name: "Ben Johns" }).getByText(/^No Captain: pick one above/)).toBeVisible();
+
+  await save("Ava Moreno");
+  await expect(page.getByRole("form", { name: "Edit Ava Moreno" })).toContainText("· Captain");
+  await expect(page.getByRole("region", { name: "Ben Johns" }).getByText(/^No Captain: pick one above/)).toHaveCount(0);
+  await page.reload();
+  await expect(pick().getByLabel("Captain")).toHaveValue(/.+/);
+  await expect(pick().getByLabel("Captain").locator("option:checked")).toHaveText("Ava Moreno");
+
+  await page.goto(`/tools/ddd/events/${eventId}`);
+  const publicUrl = await page.getByRole("link", { name: /\/tools\/ddd\/live\// }).textContent();
+  await page.goto(publicUrl!);
+  await expect(page.getByRole("row", { name: /^Ava Moreno/ })).toContainText("Captain");
+  await expect(page.getByRole("row", { name: /^Ben Johns/ })).not.toContainText("Captain");
+
+  // "(C)" typed after a name works too, as in a paste, and comes off the name.
+  await page.goto(`/tools/ddd/events/${eventId}/roster`);
+  const ben = page.getByRole("form", { name: "Edit Ben Ortiz" });
+  await ben.getByLabel("Name").fill("Ben Ortiz (C)");
+  await ben.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("form", { name: "Edit Ben Ortiz" })).toContainText("· Captain");
+  await expect(page.getByRole("form", { name: "Edit Ben Ortiz" }).getByLabel("Name")).toHaveValue("Ben Ortiz");
+  await expect(page.getByRole("form", { name: "Edit Ava Moreno" })).not.toContainText("· Captain");
 });
 
 test("pasting again asks before it replaces the roster", async () => {

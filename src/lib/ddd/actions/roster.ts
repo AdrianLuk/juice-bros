@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { verifyOrganizer } from "../dal.ts";
 import { DDD_ROOT } from "../routes.ts";
-import { addPlayer, movePlayer, removePlayer, renameTeam, replaceRoster, updatePlayer } from "../roster-db.ts";
+import { addPlayer, movePlayer, removePlayer, renameTeam, replaceRoster, setCaptain, updatePlayer } from "../roster-db.ts";
 import { canSave, parseRoster, readPlayer, readTeamName, type PlayerFields } from "../roster.ts";
 import { createClient } from "../supabase/server.ts";
 
@@ -54,6 +54,10 @@ export async function savePlayerAction(
     if (!moved.ok) return { problem: moved.problem };
   }
   await updatePlayer(supabase, String(playerId), read.player);
+  if (read.captain) {
+    const made = await setCaptain(supabase, teamId, String(playerId));
+    if (!made.ok) return { problem: made.problem };
+  }
   refresh();
   return { saved: true };
 }
@@ -62,8 +66,13 @@ export async function addPlayerAction(teamId: string, _prev: RosterState, formDa
   await verifyOrganizer();
   const read = readPlayer(fieldsOf(formData));
   if ("problem" in read) return { problem: read.problem };
-  const added = await addPlayer(await createClient(), String(teamId), read.player);
+  const supabase = await createClient();
+  const added = await addPlayer(supabase, String(teamId), read.player);
   if (!added.ok) return { problem: added.problem };
+  if (read.captain) {
+    const made = await setCaptain(supabase, String(teamId), added.id);
+    if (!made.ok) return { problem: made.problem };
+  }
   refresh();
   return { saved: true };
 }
@@ -74,6 +83,16 @@ export async function renameTeamAction(teamId: string, _prev: RosterState, formD
   if ("problem" in read) return { problem: read.problem };
   const renamed = await renameTeam(await createClient(), String(teamId), read.name);
   if (!renamed.ok) return { problem: renamed.problem };
+  refresh();
+  return { saved: true };
+}
+
+/** Sets the Team's Captain from the picker; an empty choice clears it. */
+export async function setCaptainAction(teamId: string, _prev: RosterState, formData: FormData): Promise<RosterState> {
+  await verifyOrganizer();
+  const playerId = String(formData.get("captainId") ?? "");
+  const saved = await setCaptain(await createClient(), String(teamId), playerId === "" ? null : playerId);
+  if (!saved.ok) return { problem: saved.problem };
   refresh();
   return { saved: true };
 }

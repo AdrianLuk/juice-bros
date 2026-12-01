@@ -5,7 +5,6 @@ import { useMemo, useState, useTransition } from "react";
 import { saveRosterAction } from "@/lib/ddd/actions/roster";
 import {
   canSave,
-  captainOf,
   formatAverage,
   formatRating,
   parseRoster,
@@ -87,7 +86,7 @@ export function RosterPaste({ eventId, hasRoster }: { eventId: string; hasRoster
             {parsed.teams.length === TEAM_COUNT ? "" : ` (need ${TEAM_COUNT})`}
           </p>
           {parsed.teams.map((team) => {
-            const captain = captainOf(team);
+            const captain = team.captain === null ? undefined : team.players[team.captain];
             return (
               <div key={team.name} className="ddd-preview-team">
                 <h3 className="ddd-team-name">{team.name}</h3>
