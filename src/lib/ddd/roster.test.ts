@@ -81,7 +81,17 @@ describe("readPlayer", () => {
   const ok = { name: " Ed Ju ", gender: "M", dupr: "4.258", duar: "", dusr: "" };
 
   it("trims the name and keeps blanks blank", () => {
-    assert.deepEqual(readPlayer(ok), { player: { name: "Ed Ju", gender: "M", dupr: 4.258, duar: null, dusr: null } });
+    assert.deepEqual(readPlayer(ok), {
+      player: { name: "Ed Ju", gender: "M", dupr: 4.258, duar: null, dusr: null },
+      captain: false,
+    });
+  });
+
+  it("makes a name ending (C) the Captain and strips the mark", () => {
+    const read = readPlayer({ ...ok, name: "Ed Ju (c) " });
+    assert.ok("player" in read);
+    assert.deepEqual([read.player.name, read.captain], ["Ed Ju", true]);
+    assert.ok("problem" in readPlayer({ ...ok, name: "(C)" }));
   });
 
   it("refuses a missing name, gender or a bad rating", () => {

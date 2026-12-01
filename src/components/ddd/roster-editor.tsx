@@ -27,7 +27,9 @@ export function RosterEditor({ teams }: { teams: StoredTeam[] }) {
             </h2>
             <RenameTeam team={team} />
             <PickCaptain team={team} />
-            {captain ? null : <p className="ddd-problem">No Captain: pick one above.</p>}
+            {captain ? null : (
+              <p className="ddd-problem">No Captain: pick one above, or add (C) after a player&apos;s name.</p>
+            )}
             <ul className="ddd-players">
               {team.players.map((player) => (
                 <li key={`${player.id}-${player.name}-${player.gender}-${player.dupr}-${player.duar}-${player.dusr}-${team.id}`}>

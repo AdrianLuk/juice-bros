@@ -148,11 +148,11 @@ test("an Organizer picks a Captain, and the Public Link follows", async () => {
   };
 
   await save("No Captain");
-  await expect(page.getByRole("region", { name: "Ben Johns" }).getByText("No Captain: pick one above.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Ben Johns" }).getByText(/^No Captain: pick one above/)).toBeVisible();
 
   await save("Ava Moreno");
   await expect(page.getByRole("form", { name: "Edit Ava Moreno" })).toContainText("· Captain");
-  await expect(page.getByRole("region", { name: "Ben Johns" }).getByText("No Captain: pick one above.")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Ben Johns" }).getByText(/^No Captain: pick one above/)).toHaveCount(0);
   await page.reload();
   await expect(pick().getByLabel("Captain")).toHaveValue(/.+/);
   await expect(pick().getByLabel("Captain").locator("option:checked")).toHaveText("Ava Moreno");
@@ -162,6 +162,15 @@ test("an Organizer picks a Captain, and the Public Link follows", async () => {
   await page.goto(publicUrl!);
   await expect(page.getByRole("row", { name: /^Ava Moreno/ })).toContainText("Captain");
   await expect(page.getByRole("row", { name: /^Ben Johns/ })).not.toContainText("Captain");
+
+  // "(C)" typed after a name works too, as in a paste, and comes off the name.
+  await page.goto(`/tools/ddd/events/${eventId}/roster`);
+  const ben = page.getByRole("form", { name: "Edit Ben Ortiz" });
+  await ben.getByLabel("Name").fill("Ben Ortiz (C)");
+  await ben.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("form", { name: "Edit Ben Ortiz" })).toContainText("· Captain");
+  await expect(page.getByRole("form", { name: "Edit Ben Ortiz" }).getByLabel("Name")).toHaveValue("Ben Ortiz");
+  await expect(page.getByRole("form", { name: "Edit Ava Moreno" })).not.toContainText("· Captain");
 });
 
 test("pasting again asks before it replaces the roster", async () => {

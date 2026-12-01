@@ -73,12 +73,20 @@ async function nextPosition(supabase: SupabaseClient, teamId: string): Promise<n
 
 const FULL = `A Team holds ${MAX_PLAYERS_PER_TEAM} players at most.`;
 
-export async function addPlayer(supabase: SupabaseClient, teamId: string, player: RosterPlayer): Promise<RosterSaved> {
+export async function addPlayer(
+  supabase: SupabaseClient,
+  teamId: string,
+  player: RosterPlayer,
+): Promise<{ ok: true; id: string } | { ok: false; problem: string }> {
   const position = await nextPosition(supabase, teamId);
   if (position === null) return { ok: false, problem: FULL };
-  const { error } = await supabase.from("ddd_players").insert({ team_id: teamId, position, ...columns(player) });
+  const { data, error } = await supabase
+    .from("ddd_players")
+    .insert({ team_id: teamId, position, ...columns(player) })
+    .select("id")
+    .single();
   if (error) throw new Error(`Adding a player failed: ${error.message}`);
-  return { ok: true };
+  return { ok: true, id: data.id as string };
 }
 
 export async function updatePlayer(supabase: SupabaseClient, playerId: string, player: RosterPlayer): Promise<void> {

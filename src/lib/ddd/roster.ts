@@ -174,16 +174,21 @@ export function parseRoster(text: string): ParsedRoster {
 /** One player's fields as an edit form sends them. */
 export type PlayerFields = { name: string; gender: string; dupr: string; duar: string; dusr: string };
 
-/** A player from an edit or add form, or what stops it saving, in the Organizer's words. */
-export function readPlayer(fields: PlayerFields): { player: RosterPlayer } | { problem: string } {
-  const name = fields.name.trim();
+/**
+ * A player from an edit or add form, or what stops it saving, in the
+ * Organizer's words. "(C)" after the name makes them Captain, as in a paste,
+ * and is stripped.
+ */
+export function readPlayer(fields: PlayerFields): { player: RosterPlayer; captain: boolean } | { problem: string } {
+  const captain = CAPTAIN_MARK.test(fields.name);
+  const name = fields.name.replace(CAPTAIN_MARK, "").trim();
   if (name === "") return { problem: "Give the player a name." };
   if (name.length > MAX_PLAYER_NAME) return { problem: `Keep the name to ${MAX_PLAYER_NAME} characters.` };
   if (fields.gender !== "M" && fields.gender !== "F") return { problem: "Pick M or F." };
   const ratings = (["dupr", "duar", "dusr"] as const).map((kind) => readRating(fields[kind], kind));
   for (const rating of ratings) if ("problem" in rating) return { problem: `${rating.problem}.` };
   const [dupr, duar, dusr] = ratings.map((rating) => ("value" in rating ? rating.value : null));
-  return { player: { name, gender: fields.gender, dupr, duar, dusr } };
+  return { player: { name, gender: fields.gender, dupr, duar, dusr }, captain };
 }
 
 /** A Team's new name from the rename form, or what stops it saving. */

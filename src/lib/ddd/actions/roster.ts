@@ -54,6 +54,10 @@ export async function savePlayerAction(
     if (!moved.ok) return { problem: moved.problem };
   }
   await updatePlayer(supabase, String(playerId), read.player);
+  if (read.captain) {
+    const made = await setCaptain(supabase, teamId, String(playerId));
+    if (!made.ok) return { problem: made.problem };
+  }
   refresh();
   return { saved: true };
 }
@@ -62,8 +66,13 @@ export async function addPlayerAction(teamId: string, _prev: RosterState, formDa
   await verifyOrganizer();
   const read = readPlayer(fieldsOf(formData));
   if ("problem" in read) return { problem: read.problem };
-  const added = await addPlayer(await createClient(), String(teamId), read.player);
+  const supabase = await createClient();
+  const added = await addPlayer(supabase, String(teamId), read.player);
   if (!added.ok) return { problem: added.problem };
+  if (read.captain) {
+    const made = await setCaptain(supabase, String(teamId), added.id);
+    if (!made.ok) return { problem: made.problem };
+  }
   refresh();
   return { saved: true };
 }
